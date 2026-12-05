@@ -943,24 +943,22 @@ app.delete("/api/klimatologi/:id", async (req, res) => {
 // Climatology Assistant (Asisten Klimatologi) powered by Google Gemini (gemini-3.5-flash)
 app.post("/api/gemini/chat", async (req, res) => {
   try {
-    const { message, history, records: clientRecords } = req.body;
+    const { message, history } = req.body;
     if (!message) {
       return res.status(400).json({ error: "Pesan tidak boleh kosong" });
     }
 
     // Retrieve API Key
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey === "MY_GEMINI_API_KEY" || apiKey.trim() === "") {
-      return res.status(400).json({
-        error: "Kunci API Gemini belum dikonfigurasi atau masih menggunakan placeholder. Silakan atur atau pilih API Key Anda di panel Settings > Secrets AI Studio."
+    if (!apiKey) {
+      return res.status(500).json({
+        error: "Kunci API Gemini (GEMINI_API_KEY) belum dikonfigurasi pada Settings > Secrets."
       });
     }
 
-    // Get current records (prefer latest synced Google Sheets records from client, fallback to server store)
-    const data = Array.isArray(clientRecords) && clientRecords.length > 0
-      ? [...clientRecords]
-      : await readData();
-    data.sort((a: any, b: any) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+    // Get current records to give context to Gemini for analysis
+    const data = await readData();
+    data.sort((a: any, b: any) => b.tanggal.localeCompare(a.tanggal));
     const recentRecords = data.slice(0, 7); // Let's send the last 7 days of field observations
 
     // Format the records for the system instructions
@@ -1010,16 +1008,24 @@ Panduan memberikan tanggapan:
       parts: [{ text: message }]
     });
 
-    // Define fallback models stack compliant with @google/genai guidelines
+    // Define fallback models stack
     const modelsToTry = [
       {
-        name: "gemini-4-hydrogen",
+        name: "gemini-3.5-flash",
         config: {
           systemInstruction,
+          temperature: 0.7
         }
       },
       {
         name: "gemini-3.1-flash-lite",
+        config: {
+          systemInstruction,
+          temperature: 0.7
+        }
+      },
+      {
+        name: "gemini-flash-latest",
         config: {
           systemInstruction,
           temperature: 0.7
@@ -1051,20 +1057,11 @@ Panduan memberikan tanggapan:
     }
 
     if (!responseText) {
-      const errorMessage = lastError?.message || JSON.stringify(lastError || "");
-      if (errorMessage.includes("API_KEY_INVALID") || errorMessage.includes("API key not valid") || errorMessage.includes("INVALID_ARGUMENT")) {
-        return res.status(400).json({
-          error: "Kunci API Gemini tidak valid atau belum diatur. Silakan pilih atau perbarui API Key Anda di panel Settings > Secrets AI Studio."
-        });
-      }
+      const errorMessage = lastError?.message || JSON.stringify(lastError);
       if (errorMessage.includes("503") || errorMessage.includes("UNAVAILABLE") || errorMessage.includes("demand")) {
-        return res.status(503).json({
-          error: "Layanan model AI Google Gemini sedang mengalami lalu lintas padat secara global (503 Service Unavailable). Silakan coba kirim analisis beberapa saat lagi."
-        });
+        throw new Error("Layanan model AI Google Gemini sedang mengalami lalu lintas padat secara global (503 Service Unavailable). Silakan coba kirim analisis beberapa saat lagi.");
       }
-      return res.status(500).json({
-        error: lastError?.message || "Gagal memperoleh respon dari model klimatologi pendukung."
-      });
+      throw lastError || new Error("Gagal memperoleh respon dari semua model klimatologi pendukung.");
     }
 
     res.json({
@@ -1072,18 +1069,12 @@ Panduan memberikan tanggapan:
     });
   } catch (err: any) {
     console.error("Gemini Error:", err);
-    const msg = err?.message || String(err);
-    if (msg.includes("API_KEY_INVALID") || msg.includes("API key not valid")) {
-      return res.status(400).json({
-        error: "Kunci API Gemini tidak valid. Silakan periksa atau pilih API Key Anda di panel Settings > Secrets AI Studio."
-      });
-    }
-    res.status(500).json({ error: msg || "Gagal mendapatkan analisis dari Asisten Gemini." });
+    res.status(500).json({ error: err.message || "Gagal mendapatkan analisis dari Asisten Gemini." });
   }
 });
 
 // Explicitly handle unmatched API routes as 404 JSON to prevent falling back to index.html (causing "Unexpected token <")
-app.use("/api", (req, res) => {
+app.all("/api/*", (req, res) => {
   res.status(404).json({ error: "Endpoint API tidak ditemukan (404)." });
 });
 
@@ -1100,18 +1091,15 @@ app.use((err: any, req: any, res: any, next: any) => {
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
-    app.use((req, res, next) => {
-      if (req.method === "GET") {
-        return res.sendFile(path.join(distPath, "index.html"));
-      }
-      next();
+    app.get("*", (req, res) => {
+      res.sendFile(path.join(distPath, "index.html"));
     });
   }
 

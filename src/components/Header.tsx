@@ -10,9 +10,6 @@ interface HeaderProps {
   isMobileMenuOpen?: boolean;
   isDarkMode: boolean;
   onDarkModeToggle: () => void;
-  isSyncing?: boolean;
-  onSyncNow?: () => void;
-  dataSource?: 'sheets' | 'cache' | null;
 }
 
 export default function Header({ 
@@ -23,10 +20,7 @@ export default function Header({
   onMobileMenuToggle,
   isMobileMenuOpen,
   isDarkMode,
-  onDarkModeToggle,
-  isSyncing = false,
-  onSyncNow,
-  dataSource
+  onDarkModeToggle
 }: HeaderProps) {
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -77,9 +71,8 @@ export default function Header({
       <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3 min-w-0">
         {/* Mobile Hamburger toggle */}
         <button
-          type="button"
           onClick={onMobileMenuToggle}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition mr-1 cursor-pointer active:scale-95 md:hidden"
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-650 dark:text-slate-350 hover:bg-slate-100 dark:hover:bg-slate-705 hover:text-slate-900 transition mr-1 cursor-pointer active:scale-95 md:hidden"
           title={isMobileMenuOpen ? 'Tutup Menu' : 'Buka Menu'}
         >
           {isMobileMenuOpen ? <X className="h-5 w-5 text-emerald-600 animate-in spin-in-12 duration-200" /> : <Menu className="h-5 w-5" />}
@@ -131,7 +124,7 @@ export default function Header({
       {/* Right Controls */}
       <div className="flex items-center gap-2 md:gap-4">
         {/* Live Digital Clock Badge */}
-        <div className="hidden lg:flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-xs transition duration-200">
+        <div className="hidden lg:flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-955/40 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-3xs transition duration-200">
           <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 animate-pulse" />
           <span>{formatDate(currentTime)}</span>
           <span className="text-slate-300 dark:text-slate-700">|</span>
@@ -152,7 +145,7 @@ export default function Header({
             </div>
           )
         ) : (
-          <div className="hidden items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-700 md:flex">
+          <div className="hidden items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-650 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-700 md:flex">
             <AlertCircle className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
             <span>Mode Tamu Umum</span>
           </div>
@@ -172,23 +165,20 @@ export default function Header({
 
         {/* Dark Mode Toggle Button */}
         <button
-          type="button"
           onClick={onDarkModeToggle}
-          aria-label={isDarkMode ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
           className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 focus:outline-hidden transition active:scale-95 cursor-pointer"
           title={isDarkMode ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
         >
           {isDarkMode ? (
-            <Sun className="h-4.5 w-4.5 text-amber-400 animate-in spin-in-12 duration-200" />
+            <Sun className="h-4.5 w-4.5 text-amber-500 animate-in spin-in-12 duration-200" />
           ) : (
-            <Moon className="h-4.5 w-4.5 text-slate-600" />
+            <Moon className="h-4.5 w-4.5 text-slate-650" />
           )}
         </button>
 
         {/* Profile Dropdown Controls */}
         <div className="relative" ref={dropdownRef}>
           <button
-            type="button"
             onClick={() => setShowProfileDropdown(!showProfileDropdown)}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 focus:outline-hidden cursor-pointer"
           >
@@ -197,12 +187,12 @@ export default function Header({
 
           {showProfileDropdown && (
             <div className="absolute right-0 mt-2 w-64 rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-lg ring-1 ring-black/5 animate-in fade-in slide-in-from-top-2 duration-150">
-              <div className="mb-2.5 border-b border-slate-100 dark:border-slate-800 pb-2.5">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Pengguna Aktif</p>
+              <div className="mb-2.5 border-b border-slate-50 dark:border-slate-850 pb-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-505">Pengguna Aktif</p>
                 <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
                   {userEmail ? (isAdmin ? "Stasiun Klimatologi Admin" : "Pengunjung Terverifikasi") : "Mode Tamu Umum"}
                 </p>
-                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                <p className="truncate text-xs text-slate-500 dark:text-slate-405">
                   {userEmail ? userEmail : "tamu@puslitkaret.id"}
                 </p>
               </div>

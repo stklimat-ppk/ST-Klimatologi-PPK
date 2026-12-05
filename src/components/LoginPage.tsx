@@ -18,7 +18,6 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { loginWithEmail, signupGuest, AuthApiError } from '../lib/authService';
 
 interface LoginPageProps {
   onLoginSuccess: (email: string, isAdmin: boolean, nama: string, instansi?: string) => void;
@@ -51,16 +50,28 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
     setStatusMessage(null);
 
     try {
-      const data = await loginWithEmail(email.trim());
-      onLoginSuccess(data.email, data.isAdmin, data.nama, data.instansi);
-    } catch (err: any) {
-      console.error(err);
-      if (err instanceof AuthApiError && err.code === 'pending') {
-        setStatusMessage(err.message);
-        setMode('success');
-      } else {
-        setError(err?.message || 'Gagal login. Silakan coba lagi.');
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        if (data.error === 'pending') {
+          setStatusMessage(data.message);
+          setMode('success');
+        } else {
+          setError(data.message || data.error || 'Gagal login.');
+        }
+        return;
       }
+
+      onLoginSuccess(data.email, data.isAdmin, data.nama, data.instansi);
+    } catch (err) {
+      console.error(err);
+      setError('Kesalahan jaringan. Gagal menghubungi server.');
     } finally {
       setLoading(false);
     }
@@ -77,22 +88,34 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
     setError(null);
 
     try {
-      const data = await signupGuest({
-        email: email.trim(),
-        nama: nama.trim(),
-        instansi: instansi.trim(),
-        tujuan: tujuan.trim(),
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          nama: nama.trim(),
+          instansi: instansi.trim(),
+          tujuan: tujuan.trim(),
+        }),
       });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        if (data.error === 'pending') {
+          setStatusMessage(data.message);
+          setMode('success');
+        } else {
+          setError(data.error || 'Registrasi gagal.');
+        }
+        return;
+      }
+
       setStatusMessage(data.message);
       setMode('success');
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      if (err instanceof AuthApiError && err.code === 'pending') {
-        setStatusMessage(err.message);
-        setMode('success');
-      } else {
-        setError(err?.message || 'Registrasi gagal. Silakan coba lagi.');
-      }
+      setError('Kesalahan jaringan. Gagal mengirim permohonan.');
     } finally {
       setLoading(false);
     }
@@ -255,13 +278,11 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
           <div className="hidden lg:block" /> {/* Spacing filler */}
           
           <button
-            type="button"
             onClick={onDarkModeToggle}
-            aria-label={isDarkMode ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
-            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition active:scale-95 cursor-pointer shadow-xs"
+            className="rounded-xl border border-slate-200 dark:border-slate-805 bg-white dark:bg-slate-900 p-2.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition active:scale-95 cursor-pointer shadow-xs"
             title="Ubah Tema"
           >
-            {isDarkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+            {isDarkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
         </div>
 
@@ -499,7 +520,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
                       setMode('login');
                       setError(null);
                     }}
-                    className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-300 transition underline cursor-pointer"
+                    className="text-xs font-bold text-slate-550 hover:text-slate-800 dark:hover:text-slate-305 transition underline cursor-pointer"
                   >
                     Kembali ke Login Masuk
                   </button>
@@ -524,7 +545,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
                   <h3 className="font-display font-bold text-slate-800 dark:text-white text-base">
                     Menunggu Verifikasi Admin
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  <p className="text-xs text-slate-505 dark:text-slate-400 leading-relaxed">
                     Registrasi permohonan akses Anda telah berhasil diajukan dan sedang menunggu persetujuan.
                   </p>
                 </div>
@@ -535,7 +556,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
                     setError(null);
                     setStatusMessage(null);
                   }}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 px-5 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 px-5 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-805 transition cursor-pointer"
                 >
                   Kembali untuk Mencoba Masuk
                 </button>

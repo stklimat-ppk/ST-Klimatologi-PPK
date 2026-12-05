@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { X, Mail, User, Building, FileText, AlertTriangle, ArrowRight, ShieldCheck, MailWarning } from 'lucide-react';
-import { loginWithEmail, signupGuest, AuthApiError } from '../lib/authService';
+import { X, Mail, User, Building, FileText, CheckCircle2, AlertTriangle, ArrowRight, ShieldCheck, MailWarning } from 'lucide-react';
 
 interface AuthModalProps {
   onClose: () => void;
@@ -32,17 +31,30 @@ export default function AuthModal({ onClose, onLoginSuccess }: AuthModalProps) {
     setStatusMessage(null);
 
     try {
-      const data = await loginWithEmail(email.trim());
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        if (data.error === 'pending') {
+          setStatusMessage(data.message);
+          setMode('success'); // Show a specialized pending state screen!
+        } else {
+          setError(data.message || data.error || 'Gagal login.');
+        }
+        return;
+      }
+
+      // Successful login
       onLoginSuccess(data.email, data.isAdmin, data.nama, data.instansi);
       onClose();
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      if (err instanceof AuthApiError && err.code === 'pending') {
-        setStatusMessage(err.message);
-        setMode('success');
-      } else {
-        setError(err?.message || 'Gagal login. Silakan coba lagi.');
-      }
+      setError('Kesalahan jaringan. Gagal menghubungi server.');
     } finally {
       setLoading(false);
     }
@@ -59,22 +71,34 @@ export default function AuthModal({ onClose, onLoginSuccess }: AuthModalProps) {
     setError(null);
 
     try {
-      const data = await signupGuest({
-        email: email.trim(),
-        nama: nama.trim(),
-        instansi: instansi.trim(),
-        tujuan: tujuan.trim(),
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          nama: nama.trim(),
+          instansi: instansi.trim(),
+          tujuan: tujuan.trim(),
+        }),
       });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        if (data.error === 'pending') {
+          setStatusMessage(data.message);
+          setMode('success');
+        } else {
+          setError(data.error || 'Registrasi gagal.');
+        }
+        return;
+      }
+
       setStatusMessage(data.message);
       setMode('success');
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      if (err instanceof AuthApiError && err.code === 'pending') {
-        setStatusMessage(err.message);
-        setMode('success');
-      } else {
-        setError(err?.message || 'Registrasi gagal. Silakan coba lagi.');
-      }
+      setError('Kesalahan jaringan. Gagal mengirim permohonan.');
     } finally {
       setLoading(false);
     }

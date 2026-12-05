@@ -1,17 +1,13 @@
 import { useState } from 'react';
-import { Download, FileSpreadsheet, Calendar, Info, CheckCircle2, ChevronRight, RefreshCw } from 'lucide-react';
+import { Download, FileSpreadsheet, Calendar, Info, CheckCircle2, ChevronRight } from 'lucide-react';
 import { KlimatologiRecord } from '../types';
 import ExcelJS from 'exceljs';
 
 interface UnduhDataProps {
   records: KlimatologiRecord[];
-  isSyncing?: boolean;
-  onSyncNow?: () => void;
-  dataSource?: 'sheets' | 'cache' | null;
-  syncError?: string | null;
 }
 
-export default function UnduhData({ records, isSyncing = false, onSyncNow, dataSource, syncError }: UnduhDataProps) {
+export default function UnduhData({ records }: UnduhDataProps) {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [downloadSuccess, setDownloadSuccess] = useState(false);
@@ -354,76 +350,49 @@ export default function UnduhData({ records, isSyncing = false, onSyncNow, dataS
 
   return (
     <div className="space-y-6">
-      {/* Syncing / Cache Status Banner */}
-      {isSyncing && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 dark:border-emerald-800/50 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 shadow-2xs animate-in fade-in">
-          <div className="flex items-center gap-2">
-            <RefreshCw className="h-4 w-4 animate-spin text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>Menyinkronkan data pengamatan terbaru dari Google Sheets...</span>
-          </div>
-        </div>
-      )}
-
-      {!isSyncing && syncError && dataSource === 'cache' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 dark:border-amber-800/40 bg-amber-50 dark:bg-amber-950/20 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300 shadow-2xs">
-          <span>
-            <strong>Mode Cache Offline:</strong> Ekspor menggunakan data tersimpan di localStorage ({syncError}).
-          </span>
-          {onSyncNow && (
-            <button
-              type="button"
-              onClick={onSyncNow}
-              className="rounded-lg bg-amber-100 dark:bg-amber-900/40 px-2.5 py-1 text-[11px] font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-200 transition cursor-pointer"
-            >
-              Sinkronkan Ulang
-            </button>
-          )}
-        </div>
-      )}
-
       {/* Title */}
       <div>
-        <h2 className="font-display text-base font-bold text-slate-800 dark:text-slate-100 md:text-lg flex items-center gap-2">
-          <FileSpreadsheet className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+        <h2 className="font-display text-base font-bold text-slate-800 md:text-lg flex items-center gap-2">
+          <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
           Ekspor & Unduh Data Klimatologi Lapangan
         </h2>
-        <p className="font-sans text-xs text-slate-500 dark:text-slate-400">
+        <p className="font-sans text-xs text-slate-500">
           Unduh rekaman klimatologi harian stasiun Sembawa langsung dalam format spreadsheet Excel (.xlsx) resmi dengan desain layout dan pembagian kolom rapi.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {/* Export options column */}
-        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm md:col-span-1 space-y-4">
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:col-span-1 space-y-4">
           <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-400">Parameter Filter</h3>
           
           {/* Select Start Date */}
           <div>
-            <label className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 block">Tanggal Mulai</label>
+            <label className="text-xs font-bold text-slate-500 mb-1.5 block">Tanggal Mulai</label>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-hidden"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-hidden"
             />
           </div>
 
           {/* Select End Date */}
           <div>
-            <label className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 block">Tanggal Akhir</label>
+            <label className="text-xs font-bold text-slate-500 mb-1.5 block">Tanggal Akhir</label>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-hidden"
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-hidden"
             />
           </div>
 
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div className="pt-4 border-t border-slate-50">
             <button
               onClick={handleDownloadXLSX}
               disabled={filtered.length === 0}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 dark:bg-emerald-600 py-3 text-xs font-bold text-white hover:bg-emerald-600 dark:hover:bg-emerald-700 transition active:scale-95 disabled:opacity-40 disabled:bg-slate-100 dark:disabled:bg-slate-800 cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-3 text-xs font-bold text-white hover:bg-emerald-600 transition active:scale-95 disabled:opacity-40 disabled:bg-slate-100"
             >
               <Download className="h-4.5 w-4.5" />
               Unduh Spreadsheet XLSX ({filtered.length} baris)
@@ -432,25 +401,25 @@ export default function UnduhData({ records, isSyncing = false, onSyncNow, dataS
         </div>
 
         {/* Export summary column */}
-        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm md:col-span-2 space-y-4 flex flex-col justify-between">
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:col-span-2 space-y-4 flex flex-col justify-between">
           <div className="space-y-4">
             <h3 className="font-display text-xs font-bold uppercase tracking-wider text-slate-400">Ringkasan Berkas Ekspor</h3>
             
             {downloadSuccess && (
-              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 p-3.5 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2 animate-in fade-in slide-in-from-top-1 duration-150">
-                <CheckCircle2 className="h-4.5 w-4.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <div className="rounded-xl bg-emerald-50 border border-emerald-150 p-3.5 text-xs text-emerald-800 flex items-center gap-2 animate-in fade-in slide-in-from-top-1 duration-150">
+                <CheckCircle2 className="h-4.5 w-4.5 text-emerald-600 shrink-0" />
                 <span>Berkas spreadsheet .xlsx Anda berhasil disiapkan dan terunduh otomatis!</span>
               </div>
             )}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-100 dark:border-slate-800">
+              <div className="rounded-xl bg-slate-50 p-4 border border-slate-100/50">
                 <span className="block text-[10px] uppercase text-slate-400 font-bold tracking-wider">Jumlah Baris Record</span>
-                <span className="text-2xl font-bold text-slate-800 dark:text-slate-100 tabular-nums">{filtered.length} hari</span>
+                <span className="text-2xl font-bold text-slate-800">{filtered.length} hari</span>
               </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-100 dark:border-slate-800">
+              <div className="rounded-xl bg-slate-50 p-4 border border-slate-100/50">
                 <span className="block text-[10px] uppercase text-slate-400 font-bold tracking-wider">Cakupan Tanggal</span>
-                <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-normal block mt-1.5">
+                <span className="text-sm font-semibold text-slate-800 leading-normal block mt-1.5">
                   {startDate || records[records.length - 1]?.tanggal || 'Sejak awal'} 
                   <span className="text-slate-400 mx-2">s/d</span> 
                   {endDate || records[0]?.tanggal || 'Terbaru'}
@@ -458,18 +427,18 @@ export default function UnduhData({ records, isSyncing = false, onSyncNow, dataS
               </div>
             </div>
 
-            <div className="rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 p-4 text-xs text-slate-600 dark:text-slate-300 border border-emerald-100 dark:border-emerald-900/40 space-y-2">
-              <div className="flex items-center gap-1.5 font-bold text-emerald-900 dark:text-emerald-300">
-                <Info className="h-4.5 w-4.5 text-emerald-600 dark:text-emerald-400" />
+            <div className="rounded-xl bg-emerald-50/40 p-4 text-xs text-slate-600 border border-emerald-100 space-y-2">
+              <div className="flex items-center gap-1.5 font-bold text-emerald-900">
+                <Info className="h-4.5 w-4.5 text-emerald-600" />
                 <span>Format Spreadsheet Profesional (.xlsx)</span>
               </div>
-              <p className="leading-relaxed text-[11px] text-slate-600 dark:text-slate-300">
+              <p className="leading-relaxed text-[11px] text-slate-600">
                 Berkas ekspor ini disusun menggunakan layout penulisan tabel resmi BMKG. Memiliki metadata klimatologi, pembagian kolom bersusun, ketebalan border presisi, serta baris kalkulasi jumlah (total) otomatis di bagian bawah.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 pt-4 border-t border-slate-50">
             <span>Stasiun Klimatologi Puslit Karet</span>
             <ChevronRight className="h-3 w-3" />
             <span>Format Ekspor Standard BMKG</span>

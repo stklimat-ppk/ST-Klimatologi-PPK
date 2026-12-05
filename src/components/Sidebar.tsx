@@ -18,7 +18,7 @@ export default function Sidebar({ activeTab, setActiveTab, isMobileMenuOpen = fa
     { id: 'grafik' as ActiveTab, name: 'Grafik Analisis', icon: BarChart2, desc: 'Tren klimatologi' },
     { id: 'asisten' as ActiveTab, name: 'Asisten Gemini', icon: MessageSquare, desc: 'Chat agroklimatologi' },
     { id: 'unduh' as ActiveTab, name: 'Unduh Data', icon: Download, desc: 'Ekspor berkas CSV/Excel' },
-    { id: 'pengaturan' as ActiveTab, name: 'Pengaturan', icon: Settings, desc: isAdmin ? 'Backend GAS & info stasiun' : 'Panduan stasiun karet' },
+    { id: 'pengaturan' as ActiveTab, name: 'Informasi Stasiun', icon: Settings, desc: 'Panduan stasiun karet' },
   ];
 
   if (isAdmin) {
@@ -78,7 +78,7 @@ export default function Sidebar({ activeTab, setActiveTab, isMobileMenuOpen = fa
               />
               <div className={`flex flex-col items-start leading-none ${isCollapsed ? 'md:hidden' : 'block'}`}>
                 <span className="text-sm">{item.name}</span>
-                <span className={`mt-0.5 text-[10px] font-normal ${isActive ? 'text-emerald-100' : 'text-slate-400'}`}>
+                <span className={`mt-0.5 text-[10px] font-normal ${isActive ? 'text-emerald-100' : 'text-slate-505'}`}>
                   {item.desc}
                 </span>
               </div>
