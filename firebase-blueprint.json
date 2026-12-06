@@ -36,7 +36,7 @@
     },
     "User": {
       "title": "User",
-      "description": "Authorized guest or admin users credential states",
+      "description": "Authorized guest users credential states",
       "type": "object",
       "properties": {
         "email": { "type": "string", "format": "email" },
@@ -44,10 +44,30 @@
         "instansi": { "type": "string" },
         "tujuan": { "type": "string" },
         "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "passwordHash": { "type": "string" },
+        "resetCodeHash": { "type": "string" },
+        "resetCodeExpiresAt": { "type": "string", "format": "date-time" },
+        "resetCodeRequestedAt": { "type": "string", "format": "date-time" },
+        "resetAttempts": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" },
         "verifiedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "nama", "status"]
+    },
+    "AdminAuth": {
+      "title": "AdminAuth",
+      "description": "Administrator password hash and self-reset OTP metadata",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "passwordHash": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "resetCodeHash": { "type": "string" },
+        "resetCodeExpiresAt": { "type": "string", "format": "date-time" },
+        "resetCodeRequestedAt": { "type": "string", "format": "date-time" },
+        "resetAttempts": { "type": "number" }
+      },
+      "required": ["email"]
     },
     "EmailLog": {
       "title": "EmailLog",
@@ -71,6 +91,10 @@
     "users": {
       "schema": "User",
       "description": "Registered and pending users list"
+    },
+    "admin_auth": {
+      "schema": "AdminAuth",
+      "description": "Administrator credential storage"
     },
     "emailLogs": {
       "schema": "EmailLog",

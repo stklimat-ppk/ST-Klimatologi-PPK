@@ -10,6 +10,9 @@ interface HeaderProps {
   isMobileMenuOpen?: boolean;
   isDarkMode: boolean;
   onDarkModeToggle: () => void;
+  isSyncing?: boolean;
+  onSyncNow?: () => void;
+  dataSource?: 'sheets' | 'cache' | null;
 }
 
 export default function Header({ 
@@ -20,7 +23,10 @@ export default function Header({
   onMobileMenuToggle,
   isMobileMenuOpen,
   isDarkMode,
-  onDarkModeToggle
+  onDarkModeToggle,
+  isSyncing = false,
+  onSyncNow,
+  dataSource
 }: HeaderProps) {
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -66,13 +72,14 @@ export default function Header({
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-emerald-100 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 shadow-xs md:px-6">
+    <header className="sticky top-0 z-40 flex h-[68px] w-full items-center justify-between border-b border-emerald-100/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 shadow-xs md:px-6">
       {/* Brand Logo & Name */}
-      <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-2.5 md:gap-3 min-w-0">
         {/* Mobile Hamburger toggle */}
         <button
+          type="button"
           onClick={onMobileMenuToggle}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-650 dark:text-slate-350 hover:bg-slate-100 dark:hover:bg-slate-705 hover:text-slate-900 transition mr-1 cursor-pointer active:scale-95 md:hidden"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition cursor-pointer active:scale-95 md:hidden"
           title={isMobileMenuOpen ? 'Tutup Menu' : 'Buka Menu'}
         >
           {isMobileMenuOpen ? <X className="h-5 w-5 text-emerald-600 animate-in spin-in-12 duration-200" /> : <Menu className="h-5 w-5" />}
@@ -82,7 +89,7 @@ export default function Header({
         <div className="relative shrink-0 select-none">
           <svg 
             viewBox="0 0 100 100" 
-            className="h-9 w-9 sm:h-11 sm:w-11 drop-shadow-xs transition transform hover:scale-105"
+            className="h-10 w-10 sm:h-11 sm:w-11 drop-shadow-xs transition transform hover:scale-105"
             fill="none" 
             xmlns="http://www.w3.org/2000/svg"
           >
@@ -112,19 +119,19 @@ export default function Header({
           </svg>
         </div>
         <div className="flex flex-col justify-center min-w-0">
-          <h1 className="font-display text-[9px] min-[340px]:text-[10.5px] min-[380px]:text-[12.5px] sm:text-sm md:text-base lg:text-lg font-extrabold tracking-tight text-slate-800 dark:text-slate-100 whitespace-nowrap leading-none mb-1">
+          <h1 className="font-display text-[11px] min-[360px]:text-[12.5px] sm:text-sm md:text-base lg:text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap leading-none mb-1">
             STASIUN KLIMATOLOGI
           </h1>
-          <p className="font-sans text-[7px] min-[340px]:text-[8px] min-[380px]:text-[9px] sm:text-[10px] md:text-xs font-semibold tracking-wide text-emerald-600 dark:text-emerald-400 uppercase whitespace-nowrap leading-none">
+          <p className="font-sans text-[8.5px] min-[360px]:text-[9.5px] sm:text-[10px] md:text-xs font-bold tracking-wide text-emerald-600 dark:text-emerald-400 uppercase whitespace-nowrap leading-none">
             PUSLIT KARET • SEMBAWA
           </p>
         </div>
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center gap-2 md:gap-4">
+      <div className="flex items-center gap-2 md:gap-3 shrink-0">
         {/* Live Digital Clock Badge */}
-        <div className="hidden lg:flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-955/40 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-3xs transition duration-200">
+        <div className="hidden lg:flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-xs transition duration-200">
           <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 animate-pulse" />
           <span>{formatDate(currentTime)}</span>
           <span className="text-slate-300 dark:text-slate-700">|</span>
@@ -145,7 +152,7 @@ export default function Header({
             </div>
           )
         ) : (
-          <div className="hidden items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-650 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-700 md:flex">
+          <div className="hidden items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 ring-1 ring-slate-200 dark:ring-slate-700 md:flex">
             <AlertCircle className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500" />
             <span>Mode Tamu Umum</span>
           </div>
@@ -155,44 +162,48 @@ export default function Header({
         {isAdmin && (
           <button
             onClick={onOpenInputModal}
-            className="group flex items-center gap-1 sm:gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95 sm:text-sm cursor-pointer whitespace-nowrap"
+            aria-label="Input Data"
+            title="Input Data Pengamatan"
+            className="group flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 sm:px-3.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95 sm:text-sm cursor-pointer whitespace-nowrap"
           >
-            <Plus className="h-4 w-4 shrink-0 transition group-hover:scale-110" />
-            <span className="hidden xs:inline">Input Data</span>
+            <Plus className="h-5 w-5 shrink-0 transition group-hover:scale-110" />
             <span className="hidden sm:inline">Input</span>
           </button>
         )}
 
         {/* Dark Mode Toggle Button */}
         <button
+          type="button"
           onClick={onDarkModeToggle}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 focus:outline-hidden transition active:scale-95 cursor-pointer"
+          aria-label={isDarkMode ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-hidden transition active:scale-95 cursor-pointer"
           title={isDarkMode ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
         >
           {isDarkMode ? (
-            <Sun className="h-4.5 w-4.5 text-amber-500 animate-in spin-in-12 duration-200" />
+            <Sun className="h-4.5 w-4.5 text-amber-400 animate-in spin-in-12 duration-200" />
           ) : (
-            <Moon className="h-4.5 w-4.5 text-slate-650" />
+            <Moon className="h-4.5 w-4.5 text-slate-600" />
           )}
         </button>
 
         {/* Profile Dropdown Controls */}
         <div className="relative" ref={dropdownRef}>
           <button
+            type="button"
             onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 focus:outline-hidden cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 focus:outline-hidden cursor-pointer"
           >
             <User className="h-4.5 w-4.5" />
           </button>
 
           {showProfileDropdown && (
             <div className="absolute right-0 mt-2 w-64 rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-lg ring-1 ring-black/5 animate-in fade-in slide-in-from-top-2 duration-150">
-              <div className="mb-2.5 border-b border-slate-50 dark:border-slate-850 pb-2.5">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-505">Pengguna Aktif</p>
+              <div className="mb-2.5 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Pengguna Aktif</p>
                 <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
                   {userEmail ? (isAdmin ? "Stasiun Klimatologi Admin" : "Pengunjung Terverifikasi") : "Mode Tamu Umum"}
                 </p>
-                <p className="truncate text-xs text-slate-500 dark:text-slate-405">
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                   {userEmail ? userEmail : "tamu@puslitkaret.id"}
                 </p>
               </div>

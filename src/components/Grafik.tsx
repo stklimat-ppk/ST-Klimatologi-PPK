@@ -45,6 +45,10 @@ import { KlimatologiRecord } from '../types';
 
 interface GrafikProps {
   records: KlimatologiRecord[];
+  isSyncing?: boolean;
+  onSyncNow?: () => void;
+  dataSource?: 'sheets' | 'cache' | null;
+  syncError?: string | null;
 }
 
 export type BaseGrafikParam = 'suhu' | 'curahHujanEvap' | 'kelembaban' | 'angin' | 'sinarMatahari';
@@ -64,7 +68,7 @@ export const MENU_ITEMS_GRAFIK: {
   { id: 'sinarMatahari', name: 'Lama Penyinaran', sub: 'Durasi Matahari', icon: Sun, color: 'text-amber-500 bg-amber-50 border-amber-100' },
 ];
 
-export default function Grafik({ records }: GrafikProps) {
+export default function Grafik({ records, isSyncing = false, onSyncNow, dataSource, syncError }: GrafikProps) {
   const menuItems = MENU_ITEMS_GRAFIK;
   const [activeParam, setActiveParam] = useState<GrafikParam>('suhu');
   const [selectedExportParam, setSelectedExportParam] = useState<BaseGrafikParam>('suhu');
@@ -1002,13 +1006,40 @@ export default function Grafik({ records }: GrafikProps) {
 
   return (
     <div className="space-y-6">
+      {/* Syncing / Cache Status Banner */}
+      {isSyncing && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800 shadow-2xs animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin text-emerald-600 shrink-0" />
+            <span>Menyinkronkan data grafik terbaru dari Google Sheets...</span>
+          </div>
+        </div>
+      )}
+
+      {!isSyncing && syncError && dataSource === 'cache' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800 shadow-2xs">
+          <span>
+            <strong>Mode Cache Offline:</strong> Grafik menggunakan data tersimpan di localStorage ({syncError}).
+          </span>
+          {onSyncNow && (
+            <button
+              type="button"
+              onClick={onSyncNow}
+              className="rounded-lg bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-200 transition cursor-pointer"
+            >
+              Sinkronkan Ulang
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Title & Page Header */}
       <div>
-        <h2 className="font-display text-base font-bold text-slate-800 md:text-lg flex items-center gap-2">
-          <TrendingUp className="h-5 w-5 text-emerald-600" />
+        <h2 className="font-display text-base font-bold text-slate-800 dark:text-slate-100 md:text-lg flex items-center gap-2">
+          <TrendingUp className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
           Tren & Analisis Grafis Parameter Klimatologi
         </h2>
-        <p className="font-sans text-xs text-slate-500">
+        <p className="font-sans text-xs text-slate-500 dark:text-slate-400">
           Visualisasi data interaktif berdasarkan observasi lapangan stasiun klimatologi Pusat Penelitian Karet
         </p>
       </div>
@@ -1022,19 +1053,19 @@ export default function Grafik({ records }: GrafikProps) {
       )}
 
       {/* Date Range Filter & Download Control Bar */}
-      <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm md:p-5">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs md:p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           
           {/* Left / Top: Date Filters & Search Button */}
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-              <Filter className="h-4 w-4 text-emerald-600" />
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+              <Filter className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               <span>Rentang:</span>
             </div>
 
             {/* Dari Tanggal */}
             <div className="flex items-center gap-1.5">
-              <label htmlFor="grafik-start-date" className="text-xs font-medium text-slate-500">
+              <label htmlFor="grafik-start-date" className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Dari:
               </label>
               <div className="relative">
@@ -1043,14 +1074,14 @@ export default function Grafik({ records }: GrafikProps) {
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-1 focus:ring-emerald-500"
+                  className="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-1 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-800"
                 />
               </div>
             </div>
 
             {/* Sampai Tanggal */}
             <div className="flex items-center gap-1.5">
-              <label htmlFor="grafik-end-date" className="text-xs font-medium text-slate-500">
+              <label htmlFor="grafik-end-date" className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Sampai:
               </label>
               <div className="relative">
@@ -1059,7 +1090,7 @@ export default function Grafik({ records }: GrafikProps) {
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-1 focus:ring-emerald-500"
+                  className="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-1 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-800"
                 />
               </div>
             </div>
@@ -1071,7 +1102,7 @@ export default function Grafik({ records }: GrafikProps) {
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95"
             >
               <Search className="h-3.5 w-3.5" />
-              Cari Data
+              <span>Cari data</span>
             </button>
 
             {/* Tombol Reset */}
@@ -1080,7 +1111,7 @@ export default function Grafik({ records }: GrafikProps) {
                 id="btn-reset-data-grafik"
                 onClick={handleReset}
                 title="Reset Rentang Tanggal"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-800 active:scale-95"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-800 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset
@@ -1088,82 +1119,82 @@ export default function Grafik({ records }: GrafikProps) {
             )}
 
             {/* Quick Presets */}
-            <div className="hidden sm:flex items-center gap-1 pl-1 text-[11px] text-slate-400">
+            <div className="hidden sm:flex items-center gap-1 pl-1 text-[11px] text-slate-400 dark:text-slate-500">
               <span>Preset:</span>
               <button 
                 onClick={() => handleQuickPreset('30days')} 
-                className="rounded px-1.5 py-0.5 font-medium hover:bg-slate-100 hover:text-slate-700 transition"
+                className="rounded px-1.5 py-0.5 font-medium hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-300 transition"
               >
                 30 Hari
               </button>
               <span>•</span>
               <button 
                 onClick={() => handleQuickPreset('thisMonth')} 
-                className="rounded px-1.5 py-0.5 font-medium hover:bg-slate-100 hover:text-slate-700 transition"
+                className="rounded px-1.5 py-0.5 font-medium hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-300 transition"
               >
                 Bulan Ini
               </button>
             </div>
           </div>
 
-          {/* Right: Tombol Unduh Data (CSV, PNG, SVG) */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 xl:border-t-0 xl:pt-0">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1 flex items-center gap-1">
-              <Download className="h-3.5 w-3.5 text-slate-500" />
-              Unduh Data:
+          {/* Right / Next: Tombol Unduh Data (Urutan: PNG, SVG, CSV) */}
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 xl:border-t-0 xl:pt-0 dark:border-slate-800">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 mr-1 flex items-center gap-1.5">
+              <Download className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              Unduh data:
             </span>
 
-            {/* Unduh CSV */}
-            <button
-              id="btn-unduh-csv-grafik"
-              onClick={handleDownloadCSV}
-              title={`Unduh data CSV khusus parameter ${menuItems.find(m => m.id === activeParam)?.name || activeParam} (${filteredRecords.length} baris)`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-emerald-400 hover:bg-emerald-50/50 hover:text-emerald-800 active:scale-95"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-              <span>CSV ({menuItems.find(m => m.id === activeParam)?.name || 'Parameter'})</span>
-            </button>
-
-            {/* Unduh PNG */}
+            {/* 1. Unduh PNG */}
             <button
               id="btn-unduh-png-grafik"
               onClick={handleDownloadPNG}
               disabled={isExporting !== null}
               title="Unduh visual grafik saat ini dalam format gambar PNG resolusi tinggi"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-800 disabled:opacity-50 active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-800 disabled:opacity-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
             >
               {isExporting === 'png' ? (
-                <Loader2 className="h-3.5 w-3.5 text-indigo-600 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 animate-spin" />
               ) : (
-                <ImageIcon className="h-3.5 w-3.5 text-indigo-600" />
+                <ImageIcon className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
               )}
               <span>{isExporting === 'png' ? 'Memproses...' : 'PNG'}</span>
             </button>
 
-            {/* Unduh SVG */}
+            {/* 2. Unduh SVG */}
             <button
               id="btn-unduh-svg-grafik"
               onClick={handleDownloadSVG}
               disabled={isExporting !== null}
               title="Unduh grafik dalam format vektor SVG"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-amber-400 hover:bg-amber-50/50 hover:text-amber-800 disabled:opacity-50 active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-amber-400 hover:bg-amber-50/50 hover:text-amber-800 disabled:opacity-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-amber-500 dark:hover:bg-amber-950/40 dark:hover:text-amber-300"
             >
               {isExporting === 'svg' ? (
-                <Loader2 className="h-3.5 w-3.5 text-amber-600 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 animate-spin" />
               ) : (
-                <Code2 className="h-3.5 w-3.5 text-amber-600" />
+                <Code2 className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
               )}
               <span>{isExporting === 'svg' ? 'Memproses...' : 'SVG'}</span>
             </button>
 
-            {/* Tombol Hasil Unduh Grafik (Selalu Muncul) */}
+            {/* 3. Unduh CSV */}
+            <button
+              id="btn-unduh-csv-grafik"
+              onClick={handleDownloadCSV}
+              title={`Unduh data CSV khusus parameter ${menuItems.find(m => m.id === activeParam)?.name || activeParam} (${filteredRecords.length} baris)`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-emerald-400 hover:bg-emerald-50/50 hover:text-emerald-800 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>CSV</span>
+            </button>
+
+            {/* Tombol Hasil Unduh Grafik (Pratinjau) */}
             <button
               id="btn-lihat-hasil-unduh"
               onClick={handleOpenHasilUnduh}
               title="Buka pratinjau hasil unduh grafik (PNG, SVG, atau CSV)"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 shadow-xs transition hover:bg-emerald-100 hover:border-emerald-400 active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 shadow-xs transition hover:bg-emerald-100 hover:border-emerald-400 active:scale-95 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
             >
-              <Eye className="h-3.5 w-3.5 text-emerald-600" />
+              <Eye className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Hasil Unduh Grafik</span>
               {exportModal.previewUrl && (
                 <span className="flex h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-200"></span>
@@ -1181,19 +1212,19 @@ export default function Grafik({ records }: GrafikProps) {
         )}
 
         {/* Filter Summary Status */}
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 text-[11px] text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-700">
+            <span className="font-semibold text-slate-700 dark:text-slate-200">
               {appliedStartDate || appliedEndDate ? (
                 <>
-                  Rentang aktif: <span className="font-mono text-emerald-700">{appliedStartDate || 'Awal'}</span> s/d{' '}
-                  <span className="font-mono text-emerald-700">{appliedEndDate || 'Akhir'}</span>
+                  Rentang aktif: <span className="font-mono text-emerald-700 dark:text-emerald-400">{appliedStartDate || 'Awal'}</span> s/d{' '}
+                  <span className="font-mono text-emerald-700 dark:text-emerald-400">{appliedEndDate || 'Akhir'}</span>
                 </>
               ) : (
                 'Menampilkan semua observasi pengamatan'
               )}
             </span>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+            <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300">
               {filteredRecords.length} Hari Observasi
             </span>
           </div>
@@ -1201,9 +1232,9 @@ export default function Grafik({ records }: GrafikProps) {
           {/* Mini Stats Indicators */}
           {paramStats && (
             <div className="flex items-center gap-3 font-medium">
-              <span>{paramStats.label1}: <strong className="text-slate-700">{paramStats.val1}</strong></span>
-              <span className="text-slate-300">•</span>
-              <span>{paramStats.label2}: <strong className="text-slate-700">{paramStats.val2}</strong></span>
+              <span>{paramStats.label1}: <strong className="text-slate-700 dark:text-slate-200">{paramStats.val1}</strong></span>
+              <span className="text-slate-300 dark:text-slate-700">•</span>
+              <span>{paramStats.label2}: <strong className="text-slate-700 dark:text-slate-200">{paramStats.val2}</strong></span>
             </div>
           )}
         </div>
@@ -1225,10 +1256,10 @@ export default function Grafik({ records }: GrafikProps) {
                   setActiveParam(item.id);
                   setSelectedExportParam(item.id);
                 }}
-                className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
+                className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition cursor-pointer ${
                   isSelected
-                    ? 'bg-slate-900 border-slate-900 text-white shadow-md'
-                    : 'bg-white border-slate-100 text-slate-700 hover:bg-slate-50 hover:border-slate-200'
+                    ? 'bg-slate-900 dark:bg-emerald-700 border-slate-900 dark:border-emerald-600 text-white shadow-md'
+                    : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className={`rounded-lg p-2 border ${item.color}`}>
@@ -1236,14 +1267,14 @@ export default function Grafik({ records }: GrafikProps) {
                 </div>
                 <div>
                   <p className="text-xs font-semibold">{item.name}</p>
-                  <p className={`text-[9px] ${isSelected ? 'text-slate-400' : 'text-slate-500'}`}>{item.sub}</p>
+                  <p className={`text-[9px] ${isSelected ? 'text-slate-300 dark:text-emerald-100' : 'text-slate-500 dark:text-slate-400'}`}>{item.sub}</p>
                 </div>
               </button>
             );
           })}
 
           {/* Menu Navigasi Hasil Unduh Grafik */}
-          <div className="mt-2 pt-3 border-t border-slate-100">
+          <div className="mt-2 pt-3 border-t border-slate-100 dark:border-slate-800">
             <button
               id="menu-btn-hasil-unduh-grafik"
               onClick={() => {
@@ -1251,10 +1282,10 @@ export default function Grafik({ records }: GrafikProps) {
                 showNotice('Menampilkan Kartu Hasil Unduh Grafik Real-Time');
               }}
               title="Buka hasil unduh grafik berdasarkan data real-time pada card grafik"
-              className={`group flex w-full items-center justify-between rounded-xl border p-3 text-left transition ${
+              className={`group flex w-full items-center justify-between rounded-xl border p-3 text-left transition cursor-pointer ${
                 activeParam === 'hasilUnduh'
                   ? 'border-emerald-600 bg-emerald-700 text-white shadow-md ring-2 ring-emerald-300'
-                  : 'border-emerald-200/90 bg-emerald-50/60 text-slate-700 hover:border-emerald-400 hover:bg-emerald-100/70 hover:shadow-xs'
+                  : 'border-emerald-200/90 dark:border-emerald-800/60 bg-emerald-50/60 dark:bg-emerald-950/30 text-slate-700 dark:text-slate-200 hover:border-emerald-400 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40 hover:shadow-xs'
               }`}
             >
               <div className="flex items-center gap-2.5">
@@ -1558,19 +1589,19 @@ export default function Grafik({ records }: GrafikProps) {
           /* =========================================================================
              STANDARD CARD GRAFIK INTERAKTIF
              ========================================================================= */
-          <div ref={standardCardRef} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm md:p-6 lg:col-span-3">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-50 pb-4">
+          <div ref={standardCardRef} className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm md:p-6 lg:col-span-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold tracking-wider text-emerald-800 uppercase">
+                  <span className="rounded bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-[10px] font-bold tracking-wider text-emerald-800 dark:text-emerald-300 uppercase">
                     Stasiun Klimatologi PPK
                   </span>
                   <span className="text-[11px] font-semibold text-slate-400">Sembawa</span>
                 </div>
-                <h3 className="font-display text-base font-bold text-slate-800 mt-1">
+                <h3 className="font-display text-base font-bold text-slate-800 dark:text-slate-100 mt-1">
                   {menuItems.find(m => m.id === activeParam)?.name}
                 </h3>
-                <p className="text-[11px] text-slate-500 font-medium">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                   {appliedStartDate || appliedEndDate 
                     ? `Periode pengamatan: ${appliedStartDate || 'Awal'} s/d ${appliedEndDate || 'Akhir'} (${filteredRecords.length} Hari Pengamatan)`
                     : `Semua periode observasi pengamatan (${filteredRecords.length} Hari Pengamatan)`
@@ -1584,17 +1615,17 @@ export default function Grafik({ records }: GrafikProps) {
                     setSelectedExportParam(activeParam);
                     setActiveParam('hasilUnduh');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition"
                   title="Lihat hasil unduh grafik real-time pada card"
                 >
-                  <Eye className="h-3.5 w-3.5 text-emerald-600" />
+                  <Eye className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>Lihat Hasil Unduh Real-Time</span>
                 </button>
                 <div className="flex items-center gap-1 text-[11px] text-slate-400 font-medium">
                   <span>Format:</span>
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-mono text-slate-600">.csv</span>
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-mono text-slate-600">.png</span>
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-mono text-slate-600">.svg</span>
+                  <span className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-600 dark:text-slate-300">.csv</span>
+                  <span className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-600 dark:text-slate-300">.png</span>
+                  <span className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-600 dark:text-slate-300">.svg</span>
                 </div>
               </div>
             </div>
@@ -1605,7 +1636,7 @@ export default function Grafik({ records }: GrafikProps) {
             </div>
 
             {/* Kaki Resmi Dokumen */}
-            <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-[10px] text-slate-400">
+            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between text-[10px] text-slate-400">
               <span>Dicetak dari Portal Informasi Stasiun Klimatologi PPK Sembawa • {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
               <span className="font-mono text-slate-400">Pusat Penelitian Karet</span>
             </div>
