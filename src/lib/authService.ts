@@ -62,9 +62,9 @@ export function getAuthHeaders(): Record<string, string> {
   return currentAuthToken ? { Authorization: `Bearer ${currentAuthToken}` } : {};
 }
 
-async function apiJsonRequest<T>(url: string, options: RequestInit = {}): Promise<T> {
+export async function apiJsonRequest<T>(url: string, options: RequestInit = {}): Promise<T> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 12000);
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
 
   try {
     const mergedHeaders: Record<string, string> = {
@@ -81,7 +81,7 @@ async function apiJsonRequest<T>(url: string, options: RequestInit = {}): Promis
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.toLowerCase().includes('application/json')) {
       throw new AuthApiError(
-        'Server autentikasi tidak mengembalikan respon JSON yang valid.',
+        'Server tidak mengembalikan respon JSON yang valid.',
         'invalid_server_response',
         res.status
       );
@@ -90,7 +90,7 @@ async function apiJsonRequest<T>(url: string, options: RequestInit = {}): Promis
     const data = await res.json();
     if (!res.ok) {
       throw new AuthApiError(
-        data?.message || data?.error || 'Permintaan autentikasi gagal.',
+        data?.message || data?.error || 'Permintaan gagal.',
         data?.error,
         res.status
       );
@@ -100,9 +100,9 @@ async function apiJsonRequest<T>(url: string, options: RequestInit = {}): Promis
   } catch (err: any) {
     if (err instanceof AuthApiError) throw err;
     if (err?.name === 'AbortError') {
-      throw new AuthApiError('Koneksi ke server autentikasi kehabisan waktu. Silakan coba lagi.', 'timeout', 408);
+      throw new AuthApiError('Koneksi ke server kehabisan waktu. Silakan coba lagi.', 'timeout', 408);
     }
-    throw new AuthApiError(err?.message || 'Gagal menghubungi server autentikasi.', 'network_error');
+    throw new AuthApiError(err?.message || 'Gagal menghubungi server.', 'network_error');
   } finally {
     clearTimeout(timeoutId);
   }
@@ -226,7 +226,7 @@ export async function confirmPasswordReset(payload: {
   const codeTrimmed = payload.code.trim();
 
   if (!emailTrimmed || !codeTrimmed || !payload.newPassword) {
-    throw new AuthApiError('Email, kode verifikasi, dan kata sandi baru wajib diisi.', 'invalid_input', 400);
+    throw new AuthApiError('Email, kode OTP, dan kata sandi baru wajib diisi.', 'invalid_input', 400);
   }
   if (payload.newPassword.length < 6) {
     throw new AuthApiError('Kata sandi baru minimal 6 karakter.', 'invalid_password', 400);

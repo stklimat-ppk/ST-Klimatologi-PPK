@@ -5,103 +5,97 @@
       "description": "Daily agroklimatologi measurement records for Balai Sembawa crop management",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "tanggal": { "type": "string", "format": "date" },
-        "lamaPenyinaran": { "type": "number" },
-        "suhuMax": { "type": "number" },
-        "suhuMin": { "type": "number" },
-        "suhuRerata": { "type": "number" },
-        "kelembaban": { "type": "number" },
-        "kecepatanAngin": { "type": "number" },
-        "curahHujan": { "type": "number" },
-        "evaporasi": { "type": "number" },
-        "hookAwal": { "type": "number" },
-        "hookAkhir": { "type": "number" },
-        "anemometerAwal": { "type": "number" },
-        "anemometerAkhir": { "type": "number" },
-        "bolaKering": { "type": "number" },
-        "bolaBasah": { "type": "number" },
-        "bolaKeringPagi": { "type": "number" },
-        "bolaBasahPagi": { "type": "number" },
-        "bolaKeringSiang": { "type": "number" },
-        "bolaBasahSiang": { "type": "number" },
-        "bolaKeringSore": { "type": "number" },
-        "bolaBasahSore": { "type": "number" },
-        "kelembabanPagi": { "type": "number" },
-        "kelembabanSiang": { "type": "number" },
-        "kelembabanSore": { "type": "number" },
-        "catatan": { "type": "string" }
+        "id": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "tanggal": { "type": "string", "format": "date", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "lamaPenyinaran": { "type": "string", "description": "Number or '-'" },
+        "suhuMax": { "type": "string", "description": "Number or '-'" },
+        "suhuMin": { "type": "string", "description": "Number or '-'" },
+        "suhuRerata": { "type": "string", "description": "Number or '-'" },
+        "kelembaban": { "type": "string", "description": "Number or '-'" },
+        "kecepatanAngin": { "type": "string", "description": "Number or '-'" },
+        "curahHujan": { "type": "string", "description": "Number or '-'" },
+        "evaporasi": { "type": "string", "description": "Number or '-'" },
+        "hookAwal": { "type": "string", "description": "Number or '-'" },
+        "hookAkhir": { "type": "string", "description": "Number or '-'" },
+        "anemometerAwal": { "type": "string", "description": "Number or '-'" },
+        "anemometerAkhir": { "type": "string", "description": "Number or '-'" },
+        "bolaKering": { "type": "string", "description": "Number or '-'" },
+        "bolaBasah": { "type": "string", "description": "Number or '-'" },
+        "bolaKeringPagi": { "type": "string", "description": "Number or '-'" },
+        "bolaBasahPagi": { "type": "string", "description": "Number or '-'" },
+        "bolaKeringSiang": { "type": "string", "description": "Number or '-'" },
+        "bolaBasahSiang": { "type": "string", "description": "Number or '-'" },
+        "bolaKeringSore": { "type": "string", "description": "Number or '-'" },
+        "bolaBasahSore": { "type": "string", "description": "Number or '-'" },
+        "kelembabanPagi": { "type": "string", "description": "Number or '-'" },
+        "kelembabanSiang": { "type": "string", "description": "Number or '-'" },
+        "kelembabanSore": { "type": "string", "description": "Number or '-'" },
+        "catatan": { "type": "string", "maxLength": 1000 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "tanggal"]
+      "required": ["id", "tanggal", "updatedByUid", "createdAt", "updatedAt"]
     },
     "User": {
       "title": "User",
-      "description": "Authorized guest users credential states",
+      "description": "Authorized guest registration and approval status keyed by Firebase Auth UID",
       "type": "object",
       "properties": {
-        "email": { "type": "string", "format": "email" },
-        "nama": { "type": "string" },
-        "instansi": { "type": "string" },
-        "tujuan": { "type": "string" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "nama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "instansi": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "tujuan": { "type": "string", "minLength": 1, "maxLength": 500 },
         "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
-        "passwordHash": { "type": "string" },
-        "resetCodeHash": { "type": "string" },
-        "resetCodeExpiresAt": { "type": "string", "format": "date-time" },
-        "resetCodeRequestedAt": { "type": "string", "format": "date-time" },
-        "resetAttempts": { "type": "number" },
         "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
         "verifiedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["email", "nama", "status"]
-    },
-    "AdminAuth": {
-      "title": "AdminAuth",
-      "description": "Administrator password hash and self-reset OTP metadata",
-      "type": "object",
-      "properties": {
-        "email": { "type": "string", "format": "email" },
-        "passwordHash": { "type": "string" },
-        "updatedAt": { "type": "string", "format": "date-time" },
-        "resetCodeHash": { "type": "string" },
-        "resetCodeExpiresAt": { "type": "string", "format": "date-time" },
-        "resetCodeRequestedAt": { "type": "string", "format": "date-time" },
-        "resetAttempts": { "type": "number" }
-      },
-      "required": ["email"]
+      "required": ["uid", "email", "nama", "instansi", "tujuan", "status", "createdAt", "updatedAt"]
     },
     "EmailLog": {
       "title": "EmailLog",
-      "description": "Simulated or actual email dispatch audit trails",
+      "description": "Notification audit trail for guest verification requests and approvals",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "to": { "type": "string" },
-        "subject": { "type": "string" },
-        "body": { "type": "string" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "to": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "sentAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "to", "subject", "body", "sentAt"]
+      "required": ["id", "to", "subject", "body", "createdByUid", "sentAt"]
+    },
+    "SystemState": {
+      "title": "SystemState",
+      "description": "Administrative initialization and seeding state flags",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "string", "description": "Boolean flag indicating completion" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "initializedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "updatedByUid", "initializedAt"]
     }
   },
   "firestore": {
-    "klimatologi": {
+    "/klimatologi/{recordId}": {
       "schema": "KlimatologiRecord",
-      "description": "Climatology measurements collection indexed by date string"
+      "description": "Climatology measurements collection indexed by ISO date string (YYYY-MM-DD)"
     },
-    "users": {
+    "/users/{userId}": {
       "schema": "User",
-      "description": "Registered and pending users list"
+      "description": "Registered and pending guest accounts keyed by Firebase Auth UID"
     },
-    "admin_auth": {
-      "schema": "AdminAuth",
-      "description": "Administrator credential storage"
-    },
-    "emailLogs": {
+    "/emailLogs/{logId}": {
       "schema": "EmailLog",
-      "description": "Logs of sent notification emails"
+      "description": "Logs of verification notification messages"
     },
-    "system_state": {
-      "description": "Seeding status indicator collection"
+    "/system_state/{stateId}": {
+      "schema": "SystemState",
+      "description": "Seeding status indicator collection managed by Admin"
     }
   }
 }

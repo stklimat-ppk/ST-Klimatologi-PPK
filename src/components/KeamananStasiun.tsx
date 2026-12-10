@@ -21,30 +21,35 @@ import {
   FileSpreadsheet,
   HardDrive,
   Save,
-  FileJson,
   ArrowUpRight
 } from 'lucide-react';
-import { getAuth, signInWithPopup, GoogleAuthProvider, User } from 'firebase/auth';
-import { getFirebaseApp } from '../lib/firebaseClient';
-import { fetchGuestsList, fetchEmailLogs, verifyGuestStatus, getAuthHeaders } from '../lib/authService';
-import { fetchGasRecords, getCachedRecords, GOOGLE_SHEETS_HEADERS } from '../lib/gasService';
+import { getApp, getApps, initializeApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, signInWithPopup, User } from 'firebase/auth';
+import firebaseConfig from '../../firebase-applet-config.json';
+import {
+  ADMIN_EMAIL,
+  GuestUserRecord,
+  EmailLogRecord,
+  fetchGuestsList,
+  fetchEmailLogs,
+  verifyGuestStatus,
+  apiJsonRequest,
+} from '../lib/authService';
+import { KlimatologiRecord } from '../types';
 
-interface GuestUser {
-  email: string;
-  nama: string;
-  instansi: string;
-  tujuan: string;
-  status: 'pending' | 'verified' | 'rejected';
-  createdAt: string;
-  verifiedAt?: string;
-}
-
-interface EmailLog {
-  id: string;
-  to: string;
-  subject: string;
-  body: string;
-  sentAt: string;
+async function connectGoogleWorkspacePopup(scopes: string[]): Promise<{ user: User; accessToken: string }> {
+  const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+  scopes.forEach((s) => provider.addScope(s));
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const result = await signInWithPopup(auth, provider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  const accessToken = credential?.accessToken;
+  if (!accessToken) {
+    throw new Error('Gagal mendapatkan token akses dari Google OAuth.');
+  }
+  return { user: result.user, accessToken };
 }
 
 interface SyncLog {
@@ -56,9 +61,20 @@ interface SyncLog {
   link?: string;
 }
 
+function extractReadableError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed?.error) return String(parsed.error);
+  } catch {
+    // not JSON
+  }
+  return raw || fallback;
+}
+
 export default function KeamananStasiun() {
-  const [guests, setGuests] = useState<GuestUser[]>([]);
-  const [emailLogs, setEmailLogs] = useState<EmailLog[]>([]);
+  const [guests, setGuests] = useState<GuestUserRecord[]>([]);
+  const [emailLogs, setEmailLogs] = useState<EmailLogRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -66,69 +82,37 @@ export default function KeamananStasiun() {
   const [activeSubTab, setActiveSubTab] = useState<'guests' | 'email-logs' | 'google-sync'>('guests');
   const [successNotification, setSuccessNotification] = useState<string | null>(null);
 
-  // Google OAuth states
+  // Google Workspace OAuth states (held in memory only)
   const [googleUser, setGoogleUser] = useState<User | null>(null);
   const [googleToken, setGoogleToken] = useState<string | null>(null);
   const [syncingSheets, setSyncingSheets] = useState(false);
   const [syncingDrive, setSyncingDrive] = useState(false);
   const [syncLogs, setSyncLogs] = useState<SyncLog[]>([]);
 
-  // Load guest data and email logs with auto-retry (API or direct Firestore fallback)
   const loadKeamananData = async (silent = false) => {
-    let attempt = 0;
-    const maxAttempts = silent ? 1 : 3;
+    try {
+      if (!silent) setLoading(true);
+      const [dataGuests, dataLogs] = await Promise.all([
+        fetchGuestsList(),
+        fetchEmailLogs(),
+      ]);
 
-    while (attempt < maxAttempts) {
-      try {
-        if (!silent && attempt === 0) setLoading(true);
-        const [dataGuests, dataLogs] = await Promise.all([
-          fetchGuestsList(),
-          fetchEmailLogs()
-        ]);
-
-        setGuests(dataGuests);
-        setEmailLogs(dataLogs);
-        setError(null);
-        if (!silent) setLoading(false);
-        return;
-      } catch (err: any) {
-        attempt++;
-        if (attempt < maxAttempts) {
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        } else {
-          if (!silent) {
-            console.error('Load keamanan error:', err);
-            setError(err.message || 'Gagal memuat pusat data administratif.');
-            setLoading(false);
-          }
-        }
+      setGuests(dataGuests);
+      setEmailLogs(dataLogs);
+      setError(null);
+    } catch (err) {
+      if (!silent) {
+        console.error('Load keamanan error:', err);
+        setError(extractReadableError(err, 'Gagal memuat pusat data administratif stasiun.'));
       }
+    } finally {
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     loadKeamananData(false);
 
-    // Memulihkan konektivitas Google Drive & Sheets secara otomatis agar terhubung selamanya
-    try {
-      const storedUser = localStorage.getItem('sembawa_google_user');
-      const storedToken = localStorage.getItem('sembawa_google_token');
-      if (storedUser) {
-        setGoogleUser(JSON.parse(storedUser));
-      }
-      if (storedToken) {
-        setGoogleToken(storedToken);
-      }
-    } catch (e) {
-      console.error('Gagal memulihkan sesi Google terenkripsi:', e);
-    }
-
-    // Set up silent polling for security registrations & mail logs (every 5 seconds)
-    const intervalId = setInterval(() => {
-      loadKeamananData(true);
-    }, 5000);
-    
-    // Load local sync logs if any
     try {
       const stored = localStorage.getItem('sembawa_sync_logs');
       if (stored) {
@@ -137,8 +121,6 @@ export default function KeamananStasiun() {
     } catch (e) {
       console.error(e);
     }
-
-    return () => clearInterval(intervalId);
   }, []);
 
   const addSyncLog = (type: 'sheets' | 'drive', status: 'success' | 'failed', detail: string, targetEmail: string, link?: string) => {
@@ -165,33 +147,19 @@ export default function KeamananStasiun() {
   const handleConnectGoogle = async () => {
     try {
       setError(null);
-      const app = getFirebaseApp();
-      const auth = getAuth(app);
-      
-      const provider = new GoogleAuthProvider();
-      // Add scopes for spreadsheets and drive file
-      provider.addScope('https://www.googleapis.com/auth/drive.file');
-      provider.addScope('https://www.googleapis.com/auth/spreadsheets');
-      
-      const result = await signInWithPopup(auth, provider);
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      
-      if (!credential?.accessToken) {
-        throw new Error('Gagal mendapatkan token akses dari Google OAuth.');
-      }
-      
-      setGoogleUser(result.user);
-      setGoogleToken(credential.accessToken);
-      
-      // Simpan kredensial secara permanen agar terhubung selamanya
-      localStorage.setItem('sembawa_google_user', JSON.stringify(result.user));
-      localStorage.setItem('sembawa_google_token', credential.accessToken);
-      
-      setSuccessNotification(`Sukses terhubung ke Google Workspace! Konektivitas disimpan secara permanen di browser Anda. Akun aktif: ${result.user.email}`);
+      const { user, accessToken } = await connectGoogleWorkspacePopup([
+        'https://www.googleapis.com/auth/drive.file',
+        'https://www.googleapis.com/auth/spreadsheets',
+      ]);
+
+      setGoogleUser(user);
+      setGoogleToken(accessToken);
+
+      setSuccessNotification(`Sukses terhubung ke Google Workspace! Akun aktif: ${user.email}`);
     } catch (err: any) {
       console.error(err);
       if (err.code === 'auth/popup-closed-by-user' || err.message?.includes('popup-closed-by-user')) {
-        setError('Jendela pop-up Google OAuth ditutup sebelum penyelesaian atau diblokir oleh browser Anda. Jika Anda melihat ini di dalam Panel Review AI Studio (iframe), harap klik tombol "Buka di Tab Baru" di pojok kanan atas stasiun, pastikan pemblokir iklan/pop-up dinonaktifkan, lalu coba kembali.');
+        setError('Jendela pop-up Google OAuth ditutup sebelum selesai atau diblokir browser. Buka aplikasi di Tab Baru lalu coba kembali.');
       } else {
         setError(err.message || 'Gagal menyambungkan akun Google.');
       }
@@ -201,9 +169,7 @@ export default function KeamananStasiun() {
   const handleDisconnectGoogle = () => {
     setGoogleUser(null);
     setGoogleToken(null);
-    localStorage.removeItem('sembawa_google_user');
-    localStorage.removeItem('sembawa_google_token');
-    setSuccessNotification('Akun Google berhasil diputuskan dari sesi penangkaran.');
+    setSuccessNotification('Akun Google berhasil diputuskan dari sesi ini.');
   };
 
   // Backup to Google Sheets
@@ -212,22 +178,7 @@ export default function KeamananStasiun() {
     setSyncingSheets(true);
     setError(null);
     try {
-      // 1. Fetch live records from Google Apps Script Web App (fallback to cache/API)
-      let records: any[] = [];
-      try {
-        records = await fetchGasRecords();
-      } catch {
-        const cached = getCachedRecords();
-        if (cached.length > 0) {
-          records = cached;
-        } else {
-          const resKlimatologi = await fetch('/api/klimatologi', { headers: getAuthHeaders() });
-          if (!resKlimatologi.ok) {
-            throw new Error('Gagal mengambil data klimatologi.');
-          }
-          records = await resKlimatologi.json();
-        }
-      }
+      const records = await apiJsonRequest<KlimatologiRecord[]>('/api/klimatologi');
 
       // 2. Search for existing spreadsheet titled 'Data-Klimatologi-Sembawa-Backup-Sheet'
       const searchUrl = `https://www.googleapis.com/drive/v3/files?q=name='Data-Klimatologi-Sembawa-Backup-Sheet' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false&fields=files(id)`;
@@ -265,33 +216,40 @@ export default function KeamananStasiun() {
         spreadsheetId = sheetData.spreadsheetId;
       }
 
-      // 3. Format row data for spreadsheets according to exact Google Sheets row specification
-      const headers = [...GOOGLE_SHEETS_HEADERS];
-      const cellVal = (primary: unknown, fallback?: unknown, fallback2?: unknown) => {
-        const chosen =
-          primary !== undefined && primary !== null && primary !== ""
-            ? primary
-            : fallback !== undefined && fallback !== null && fallback !== ""
-            ? fallback
-            : fallback2;
-        return chosen !== undefined && chosen !== null && chosen !== "" ? chosen : "-";
-      };
+      // 3. Format row data for spreadsheets
+      const headers = [
+        "Tanggal", "Lama Penyinaran (jam)", "Suhu Maksimum (°C)", "Suhu Minimum (°C)", 
+        "Suhu Rerata (°C)", "Kelembaban Rerata (%)", "Kecepatan Angin (km/jam)", 
+        "Curah Hujan (mm)", "Evaporasi (mm)", "Bola Kering Pagi (°C)", "Bola Basah Pagi (°C)", 
+        "Bola Kering Siang (°C)", "Bola Basah Siang (°C)", "Bola Kering Sore (°C)", "Bola Basah Sore (°C)", 
+        "Kelembaban Pagi (%)", "Kelembaban Siang (%)", "Kelembaban Sore (%)", "Catatan"
+      ];
 
       // Sort chronological
-      const sortedRecords = [...records].sort((a: any, b: any) => String(a.tanggal || "").localeCompare(String(b.tanggal || "")));
+      const sortedRecords = [...records].sort((a: any, b: any) => a.tanggal.localeCompare(b.tanggal));
 
       const rows = [
         headers,
         ...sortedRecords.map((r: any) => [
-          r.Tanggal || r.tanggal || "",
-          cellVal(r.LamaPenyinaran, r.lamaPenyinaran, r.penyinaranJam),
-          cellVal(r.SuhuMax, r.suhuMax),
-          cellVal(r.SuhuMin, r.suhuMin),
-          cellVal(r.SuhuRata, r.suhuRerata, r.suhuRata),
-          cellVal(r.RHRata, r.kelembaban, r.rhRata),
-          cellVal(r.KecepatanAngin, r.kecepatanAngin),
-          cellVal(r.CurahHujan, r.curahHujan),
-          cellVal(r.Evaporasi, r.evaporasi, r.penguapan),
+          r.tanggal || "",
+          r.lamaPenyinaran !== undefined ? r.lamaPenyinaran : "",
+          r.suhuMax !== undefined ? r.suhuMax : "",
+          r.suhuMin !== undefined ? r.suhuMin : "",
+          r.suhuRerata !== undefined ? r.suhuRerata : "",
+          r.kelembaban !== undefined ? r.kelembaban : "",
+          r.kecepatanAngin !== undefined ? r.kecepatanAngin : "",
+          r.curahHujan !== undefined ? r.curahHujan : "",
+          r.evaporasi !== undefined ? r.evaporasi : "",
+          r.bolaKeringPagi !== undefined ? r.bolaKeringPagi : "",
+          r.bolaBasahPagi !== undefined ? r.bolaBasahPagi : "",
+          r.bolaKeringSiang !== undefined ? r.bolaKeringSiang : "",
+          r.bolaBasahSiang !== undefined ? r.bolaBasahSiang : "",
+          r.bolaKeringSore !== undefined ? r.bolaKeringSore : "",
+          r.bolaBasahSore !== undefined ? r.bolaBasahSore : "",
+          r.kelembabanPagi !== undefined ? r.kelembabanPagi : "",
+          r.kelembabanSiang !== undefined ? r.kelembabanSiang : "",
+          r.kelembabanSore !== undefined ? r.kelembabanSore : "",
+          r.catatan || ""
         ])
       ];
 
@@ -345,22 +303,7 @@ export default function KeamananStasiun() {
     setSyncingDrive(true);
     setError(null);
     try {
-      // 1. Fetch live records
-      let records: any[] = [];
-      try {
-        records = await fetchGasRecords();
-      } catch {
-        const cached = getCachedRecords();
-        if (cached.length > 0) {
-          records = cached;
-        } else {
-          const resKlimatologi = await fetch('/api/klimatologi', { headers: getAuthHeaders() });
-          if (!resKlimatologi.ok) {
-            throw new Error('Gagal mengambil data klimatologi.');
-          }
-          records = await resKlimatologi.json();
-        }
-      }
+      const records = await apiJsonRequest<KlimatologiRecord[]>('/api/klimatologi');
       const contentStr = JSON.stringify(records, null, 2);
 
       // 2. Search if data file already exists
@@ -442,26 +385,26 @@ export default function KeamananStasiun() {
   };
 
   // Approve or Reject Guest
-  const handleVerify = async (email: string, status: 'verified' | 'rejected') => {
+  const handleVerify = async (user: GuestUserRecord, status: 'verified' | 'rejected') => {
     try {
       setSuccessNotification(null);
       setError(null);
-      const data = await verifyGuestStatus(email, status);
+      const res = await verifyGuestStatus(user.email, status);
 
-      // Update local state
-      setGuests(prev => prev.map(g => g.email === email ? { ...g, status, verifiedAt: data.user.verifiedAt } : g));
+      setGuests((prev) =>
+        prev.map((g) => (g.email === user.email ? res.user : g))
+      );
 
       if (status === 'verified') {
-        setSuccessNotification(`Sukses menyetujui akun tamu! Notifikasi persetujuan email otomatis telah berhasil dikirimkan ke ${email}.`);
+        setSuccessNotification(`Sukses menyetujui akun tamu! Notifikasi persetujuan telah dicatat/dikirim untuk ${user.email}.`);
       } else {
-        setSuccessNotification(`Tamu dengan alamat email ${email} berhasil ditolak.`);
+        setSuccessNotification(`Tamu dengan alamat email ${user.email} berhasil ditolak.`);
       }
 
-      // Trigger refresh of email logs
-      const dataLogs = await fetchEmailLogs();
-      setEmailLogs(dataLogs);
-    } catch (err: any) {
-      setError(err.message || 'Gagal mengubah status verifikasi tamu.');
+      const logs = await fetchEmailLogs();
+      setEmailLogs(logs);
+    } catch (err) {
+      setError(extractReadableError(err, 'Gagal mengubah status verifikasi tamu.'));
     }
   };
 
@@ -506,12 +449,13 @@ export default function KeamananStasiun() {
                 Administrasi Keamanan &amp; Verifikasi Tamu
               </h2>
               <p className="font-sans text-xs text-slate-505 dark:text-slate-400 mt-0.5">
-                Verifikasi akses email pengunjung stasiun di bawah pengawasan langsung <span className="font-semibold text-emerald-600 dark:text-emerald-400">stklimat.ppk@gmail.com</span>
+                Verifikasi akses email pengunjung stasiun di bawah pengawasan langsung <span className="font-semibold text-emerald-600 dark:text-emerald-400">{ADMIN_EMAIL}</span>
               </p>
             </div>
           </div>
           <button 
-            onClick={() => loadKeamananData()}
+            type="button"
+            onClick={() => loadKeamananData(false)}
             className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-350 transition hover:bg-slate-50 dark:hover:bg-slate-805 cursor-pointer active:scale-95 shadow-xs"
           >
             Refresh Data
@@ -719,14 +663,16 @@ export default function KeamananStasiun() {
                     {user.status === 'pending' ? (
                       <>
                         <button
-                          onClick={() => handleVerify(user.email, 'verified')}
+                          type="button"
+                          onClick={() => handleVerify(user, 'verified')}
                           className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 transition active:scale-95 cursor-pointer shadow-xs shadow-emerald-900/10"
                         >
                           <Check className="h-4 w-4" />
                           <span>Setujui (ACC Akun)</span>
                         </button>
                         <button
-                          onClick={() => handleVerify(user.email, 'rejected')}
+                          type="button"
+                          onClick={() => handleVerify(user, 'rejected')}
                           className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-350 hover:bg-rose-50 dark:hover:bg-rose-955/20 hover:text-rose-600 text-xs font-semibold py-2 transition active:scale-95 cursor-pointer"
                         >
                           <X className="h-4 w-4" />
@@ -750,7 +696,8 @@ export default function KeamananStasiun() {
                         </span>
                         
                         <button
-                          onClick={() => handleVerify(user.email, user.status === 'verified' ? 'rejected' : 'verified')}
+                          type="button"
+                          onClick={() => handleVerify(user, user.status === 'verified' ? 'rejected' : 'verified')}
                           className="rounded-lg border border-slate-100 dark:border-slate-800 px-2.5 py-1.5 text-[10px] font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-800 dark:hover:bg-slate-800 transition cursor-pointer"
                         >
                           Ubah Keputusan
@@ -776,7 +723,7 @@ export default function KeamananStasiun() {
                 Konektivitas Google Drive &amp; Spreadsheet
               </h3>
               <p className="text-xs text-slate-505 dark:text-slate-400">
-                Satu kali klik untuk menghubungkan selamanya. Sesi enkripsi tautan awan disimpan secara permanen pada memori lokal browser Anda (untuk akun <strong className="font-semibold text-emerald-600">stklimat.ppk@gmail.com</strong>).
+                Hubungkan akun Google Workspace untuk pencadangan ke Google Drive &amp; Sheets (dikelola Admin <strong className="font-semibold text-emerald-600">{ADMIN_EMAIL}</strong>). Token OAuth disimpan aman di memori sesi aktif.
               </p>
             </div>
             
@@ -946,7 +893,7 @@ export default function KeamananStasiun() {
           <div className="rounded-xl border border-amber-200/60 bg-amber-50/50 dark:bg-amber-950/10 dark:border-amber-900/20 p-4 font-medium text-amber-800 dark:text-amber-400 leading-normal flex items-start gap-2.5">
             <MessageSquareWarning className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5 animate-pulse" />
             <div>
-              <strong>Kotak Inbuks Verifikasi Keamanan:</strong> Simulasi sistem ini mencatat seluruh aktivitas pengiriman notifikasi email otomatis di backend. Ini meliputi notifikasi registrasi tamu baru (ditujukan ke Admin <strong>stklimat.ppk@gmail.com</strong>) serta notifikasi persetujuan pendaftaran akun (ditujukan langsung ke alamat email tamu yang bersangkutan setelah disetujui / di-ACC).
+              <strong>Kotak Masuk Verifikasi &amp; OTP Gateway:</strong> Sistem ini mencatat seluruh aktivitas pengiriman notifikasi email dari backend, meliputi notifikasi registrasi tamu baru (ke Admin <strong>{ADMIN_EMAIL}</strong>), kode OTP reset kata sandi tamu, serta notifikasi persetujuan akun tamu.
             </div>
           </div>
 
