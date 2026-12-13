@@ -11,7 +11,7 @@ if (!getApps().length) {
 
 const adminAuth = getAuth();
 
-export default async function handler(req: any, res: any) {
+export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
     res.status(200).end();
     return;
@@ -42,7 +42,14 @@ export default async function handler(req: any, res: any) {
   // =================================================================
 
   try {
-    const { message, history, records } = req.body || {};
+    let bodyObj = {};
+    if (typeof req.body === "string") {
+      bodyObj = JSON.parse(req.body || "{}");
+    } else if (req.body && typeof req.body === "object") {
+      bodyObj = req.body;
+    }
+
+    const { message, history, records } = bodyObj;
     if (!message || typeof message !== "string") {
       res.status(400).json({ error: "Pesan tidak boleh kosong" });
       return;
@@ -57,12 +64,12 @@ export default async function handler(req: any, res: any) {
     }
 
     const data = Array.isArray(records) ? [...records] : [];
-    data.sort((a: any, b: any) => String(b.tanggal || "").localeCompare(String(a.tanggal || "")));
+    data.sort((a, b) => String(b.tanggal || "").localeCompare(String(a.tanggal || "")));
     const recentRecords = data.slice(0, 7);
 
     const recordsText = recentRecords
       .map(
-        (r: any) =>
+        (r) =>
           `- Tanggal: ${r.tanggal}, Penyinaran: ${r.lamaPenyinaran} jam, Suhu: ${r.suhuMin}°C s/d ${r.suhuMax}°C (Rata-rata: ${r.suhuRerata}°C), Kelembaban: ${r.kelembaban}%, Angin: ${r.kecepatanAngin} km/jam, Hujan: ${r.curahHujan} mm, Evaporasi: ${r.evaporasi} mm. Catatan: ${r.catatan || "-"}`
       )
       .join("\n");
@@ -76,7 +83,7 @@ ${recordsText || "(Belum ada data pengamatan terbaru)"}
 Berikan tanggapan yang profesional, informatif, ramah, dan solutif dalam Bahasa Indonesia yang baik dan benar.`;
 
     const ai = new GoogleGenAI({ apiKey });
-    const formattedContents: any[] = [];
+    const formattedContents = [];
     if (Array.isArray(history)) {
       for (const turn of history) {
         if (turn && typeof turn.text === "string") {
@@ -93,8 +100,8 @@ Berikan tanggapan yang profesional, informatif, ramah, dan solutif dalam Bahasa 
     });
 
     const modelsToTry = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
-    let responseText: string | undefined;
-    let lastError: any = null;
+    let responseText;
+    let lastError = null;
 
     for (const modelName of modelsToTry) {
       try {
@@ -107,7 +114,7 @@ Berikan tanggapan yang profesional, informatif, ramah, dan solutif dalam Bahasa 
           responseText = response.text;
           break;
         }
-      } catch (err: any) {
+      } catch (err) {
         lastError = err;
       }
     }
@@ -118,7 +125,7 @@ Berikan tanggapan yang profesional, informatif, ramah, dan solutif dalam Bahasa 
     }
 
     res.status(200).json({ text: responseText });
-  } catch (err: any) {
+  } catch (err) {
     res.status(500).json({ error: err?.message || "Terjadi kesalahan pada server Asisten Gemini." });
   }
 }

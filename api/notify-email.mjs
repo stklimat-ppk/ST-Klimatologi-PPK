@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 
 const ADMIN_EMAIL = "stklimat.ppk@gmail.com";
 
-async function verifyFirebaseIdToken(idToken: string, projectId: string) {
+async function verifyFirebaseIdToken(idToken, projectId) {
   const parts = idToken.split(".");
   if (parts.length !== 3) {
     throw new Error("Format token tidak valid.");
@@ -22,7 +22,7 @@ async function verifyFirebaseIdToken(idToken: string, projectId: string) {
   if (!certsRes.ok) {
     throw new Error("Gagal mengambil kunci publik Google.");
   }
-  const certs = (await certsRes.json()) as Record<string, string>;
+  const certs = await certsRes.json();
   const certPem = certs[header.kid];
   if (!certPem) {
     throw new Error("Kunci tanda tangan token tidak ditemukan.");
@@ -49,7 +49,7 @@ async function verifyFirebaseIdToken(idToken: string, projectId: string) {
   };
 }
 
-export default async function handler(req: any, res: any) {
+export default async function handler(req, res) {
   try {
     if (req.method === "OPTIONS") {
       res.status(200).end();
@@ -80,13 +80,19 @@ export default async function handler(req: any, res: any) {
         res.status(403).json({ sent: false, error: "Akun belum terverifikasi." });
         return;
       }
-    } catch (authErr: any) {
+    } catch (authErr) {
       res.status(401).json({ sent: false, error: authErr?.message || "Token tidak valid." });
       return;
     }
 
     // 2. Validasi payload & izin pengirim
-    const bodyObj = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+    let bodyObj = {};
+    if (typeof req.body === "string") {
+      bodyObj = JSON.parse(req.body || "{}");
+    } else if (req.body && typeof req.body === "object") {
+      bodyObj = req.body;
+    }
+
     const toEmail = typeof bodyObj.to === "string" ? bodyObj.to.trim().toLowerCase() : "";
     const cleanSubject = typeof bodyObj.subject === "string" ? bodyObj.subject.trim().slice(0, 250) : "";
     const cleanBody = typeof bodyObj.body === "string" ? bodyObj.body.trim().slice(0, 4000) : "";
@@ -119,8 +125,8 @@ export default async function handler(req: any, res: any) {
       return;
     }
 
-    // 4. Import nodemailer secara dinamis agar aman di ESM/CJS & kirim email
-    const nodemailerMod: any = await import("nodemailer");
+    // 4. Import nodemailer & kirim email
+    const nodemailerMod = await import("nodemailer");
     const nodemailer = nodemailerMod.default || nodemailerMod;
 
     const transporter = nodemailer.createTransport({
@@ -138,7 +144,7 @@ export default async function handler(req: any, res: any) {
     });
 
     res.status(200).json({ sent: true });
-  } catch (err: any) {
+  } catch (err) {
     console.error("Notify email error:", err);
     res.status(500).json({
       sent: false,
