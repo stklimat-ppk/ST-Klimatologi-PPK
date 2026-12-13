@@ -474,8 +474,8 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
 
       {/* Detail Record Modal Panel */}
       {selectedRecord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150 text-slate-705">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 pb-safe-bottom backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="w-full max-w-md max-h-90dvh overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150 text-slate-705">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
               <h4 className="font-display text-base font-bold text-slate-800">
                 Detail Observasi Lapangan
@@ -587,7 +587,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
 
       {/* Custom Confirmation Modal: Delete Single Record */}
       {deleteConfirmId && (
-        <div id="delete-confirm-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
+        <div id="delete-confirm-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 pb-safe-bottom backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-150 text-slate-800 dark:text-slate-100">
             <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400 mb-4">
               <div className="rounded-full bg-rose-50 dark:bg-rose-950/30 p-2.5 border border-rose-100 dark:border-rose-900/40 animate-pulse">
@@ -633,7 +633,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
 
       {/* Custom Confirmation Modal: Delete All Records */}
       {deleteAllConfirm && (
-        <div id="delete-all-confirm-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
+        <div id="delete-all-confirm-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 pb-safe-bottom backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-150 text-slate-800 dark:text-slate-100">
             <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400 mb-4 items-start">
               <div className="rounded-full bg-rose-50 dark:bg-rose-950/30 p-2.5 border border-rose-100 dark:border-rose-900/40 animate-pulse">

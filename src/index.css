@@ -2,10 +2,22 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   :root {
     --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     color-scheme: light;
+  }
+
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   html.dark {
@@ -15,6 +27,49 @@
   body {
     font-family: var(--font-sans);
   }
+}
+
+.min-h-dvh-safe {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.h-shell-dvh {
+  height: calc(100vh - 4rem);
+  height: calc(100dvh - 4rem);
+}
+
+.h-chat-dvh {
+  height: calc(100vh - 8rem);
+  height: calc(100dvh - 8rem - env(safe-area-inset-bottom, 0px));
+}
+
+.max-h-90dvh {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
+.max-h-92dvh {
+  max-height: 92vh;
+  max-height: 92dvh;
+}
+
+.max-h-55dvh {
+  max-height: 55vh;
+  max-height: 55dvh;
+}
+
+.pb-safe-bottom {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.pb-safe-scroll {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+}
+
+.bottom-safe-fixed {
+  bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .tabular-nums {

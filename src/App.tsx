@@ -255,7 +255,7 @@ export default function App() {
 
   if (authChecking) {
     return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-3 bg-slate-50 dark:bg-slate-950">
+      <div className="flex min-h-dvh-safe pb-safe-bottom w-full flex-col items-center justify-center gap-3 bg-slate-50 dark:bg-slate-950">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg animate-bounce">
           <Leaf className="h-8 w-8" />
         </div>
@@ -278,7 +278,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 antialiased">
+    <div className="flex min-h-dvh-safe w-full flex-col bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 antialiased">
       <Header
         isAdmin={isAdmin}
         userEmail={userEmail}
@@ -296,12 +296,12 @@ export default function App() {
       {isMobileMenuOpen && (
         <div
           onClick={() => setIsMobileMenuOpen(false)}
-          className="fixed inset-y-16 right-0 left-0 z-20 bg-slate-950/50 backdrop-blur-xs transition-all duration-300 cursor-pointer md:hidden animate-in fade-in"
+          className="fixed top-16 bottom-0 right-0 left-0 z-20 bg-slate-950/50 backdrop-blur-xs transition-all duration-300 cursor-pointer md:hidden animate-in fade-in"
           title="Tutup Menu"
         />
       )}
 
-      <div className="flex h-[calc(100vh-4rem)] w-full overflow-hidden">
+      <div className="flex h-shell-dvh w-full overflow-hidden">
         <Sidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -310,7 +310,7 @@ export default function App() {
           isAdmin={isAdmin}
         />
 
-        <main className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-950 p-4 md:p-6 lg:p-8 flex flex-col justify-between">
+        <main className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-950 p-4 md:p-6 lg:p-8 pb-safe-scroll flex flex-col justify-between">
           <div className="flex-1">
             {loading && records.length === 0 ? (
               <div className="flex h-full w-full flex-col items-center justify-center gap-3">
@@ -351,7 +351,7 @@ export default function App() {
             )}
           </div>
 
-          <footer className="mt-12 pt-6 border-t border-slate-200 dark:border-slate-800/80 text-center text-xs text-slate-500 dark:text-slate-400">
+          <footer className="mt-12 pt-6 pb-safe-bottom border-t border-slate-200 dark:border-slate-800/80 text-center text-xs text-slate-500 dark:text-slate-400">
             <div className="flex flex-col lg:flex-row items-center justify-center gap-1.5 lg:gap-2 font-medium">
               <div className="flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 text-center">
                 <span>© {new Date().getFullYear()} Stasiun Klimatologi Puslit Karet.</span>

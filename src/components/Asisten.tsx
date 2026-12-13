@@ -160,7 +160,7 @@ export default function Asisten({ records = [] }: AsistenProps) {
   ];
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] flex-col rounded-2xl border border-slate-100 bg-white shadow-sm overflow-hidden">
+    <div className="flex h-chat-dvh flex-col rounded-2xl border border-slate-100 bg-white shadow-sm overflow-hidden">
       <div className="flex items-center justify-between bg-slate-900 px-6 py-4 text-white">
         <div className="flex items-center gap-2">
           <div className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs">
@@ -314,7 +314,7 @@ export default function Asisten({ records = [] }: AsistenProps) {
 
       <form
         onSubmit={handleSendMessage}
-        className="border-t border-slate-100 p-4 bg-white flex items-center gap-2"
+        className="border-t border-slate-100 p-4 pb-safe-bottom bg-white flex items-center gap-2"
       >
         <input
           type="text"
@@ -336,7 +336,7 @@ export default function Asisten({ records = [] }: AsistenProps) {
       {showConfirmReset && (
         <div
           id="reset-confirm-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 pb-safe-bottom backdrop-blur-xs animate-in fade-in duration-200"
         >
           <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-150 text-slate-800 dark:text-slate-100">
             <div className="flex items-center gap-3 text-emerald-600 dark:text-emerald-400 mb-4">

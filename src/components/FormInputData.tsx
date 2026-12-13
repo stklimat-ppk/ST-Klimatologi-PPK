@@ -358,8 +358,8 @@ export default function FormInputData({ onClose, onSubmitSuccess, editingRecord 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 animate-in zoom-in-95 duration-200 overflow-hidden max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 pb-safe-bottom backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 animate-in zoom-in-95 duration-200 overflow-hidden max-h-90dvh flex flex-col">
         
         {/* Modal Header */}
         <div className="flex items-center justify-between bg-emerald-800 px-6 py-4 text-white">
@@ -923,7 +923,7 @@ export default function FormInputData({ onClose, onSubmitSuccess, editingRecord 
           </div>
 
           {/* Form Actions */}
-          <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
+          <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-5 pb-safe-bottom">
             <button
               type="button"
               onClick={onClose}

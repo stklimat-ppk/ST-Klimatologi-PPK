@@ -32,7 +32,7 @@ export default function Sidebar({ activeTab, setActiveTab, isMobileMenuOpen = fa
 
   return (
     <aside
-      className={`fixed inset-y-16 left-0 z-30 flex h-[calc(100vh-4rem)] flex-col border-r border-slate-800 bg-slate-900 text-slate-100 transition-transform duration-300 md:relative md:inset-auto md:z-auto md:translate-x-0 ${
+      className={`fixed top-16 bottom-0 left-0 z-30 flex h-shell-dvh flex-col border-r border-slate-800 bg-slate-900 text-slate-100 transition-transform duration-300 md:relative md:inset-auto md:z-auto md:translate-x-0 ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
       } ${isCollapsed ? 'md:w-16' : 'md:w-64'} w-64`}
     >
@@ -53,7 +53,7 @@ export default function Sidebar({ activeTab, setActiveTab, isMobileMenuOpen = fa
       </div>
 
       {/* Navigation Buttons */}
-      <nav className="flex-1 space-y-1.5 px-2 py-4">
+      <nav className="flex-1 overflow-y-auto space-y-1.5 px-2 py-4">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -88,7 +88,7 @@ export default function Sidebar({ activeTab, setActiveTab, isMobileMenuOpen = fa
       </nav>
 
       {/* Sidebar Footer Info */}
-      <div className="border-t border-slate-800 p-4">
+      <div className="border-t border-slate-800 p-4 pb-safe-bottom">
         {isCollapsed ? (
           <div className="flex justify-center text-slate-500">
             <HelpCircle className="h-5 w-5 hover:text-slate-300 cursor-pointer" />

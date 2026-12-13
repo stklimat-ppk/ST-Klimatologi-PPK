@@ -136,7 +136,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased">
+    <div className="min-h-dvh-safe w-full flex bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased">
       {/* LEFT SIDEBAR PANEL */}
       <div className="hidden lg:flex lg:w-1/2 relative bg-slate-900 border-r border-slate-800 overflow-hidden flex-col justify-between p-12 leading-relaxed">
         <div className="absolute inset-0 bg-gradient-to-tr from-emerald-950 via-slate-900 to-teal-950 opacity-90 z-0" />
@@ -213,7 +213,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
       </div>
 
       {/* RIGHT PANEL */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-12 relative overflow-y-auto">
+      <div className="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-12 pb-safe-scroll relative overflow-y-auto">
         <div className="flex items-center justify-between w-full">
           <div className="lg:hidden flex items-center gap-2">
             <div className="relative shrink-0 select-none">
