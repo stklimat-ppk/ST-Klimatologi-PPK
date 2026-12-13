@@ -11,7 +11,6 @@ import {
   Sun,
   Moon,
   MailWarning,
-  ShieldCheck,
   LogOut,
   XCircle,
 } from 'lucide-react';
@@ -290,13 +289,6 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
                 exit={{ opacity: 0, x: 10 }}
                 className="space-y-4"
               >
-                <div className="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/40 p-3.5 text-xs text-emerald-900 dark:text-emerald-300 flex items-start gap-2.5">
-                  <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>
-                    Admin Stasiun (<strong>{ADMIN_EMAIL}</strong>) maupun Tamu dapat langsung masuk atau mendaftar melalui tombol Google di bawah.
-                  </span>
-                </div>
-
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
