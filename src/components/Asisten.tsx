@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Sparkles, RefreshCw, AlertCircle, Bookmark, CheckCircle2, MessageSquare } from 'lucide-react';
 import { ChatMessage, KlimatologiRecord } from '../types';
-import { apiJsonRequest } from '../lib/authService';
+import { getFirebaseAuth } from '../lib/firebaseClient';
+import { getAuthHeaders } from '../lib/authService';
 
 interface AsistenProps {
   records?: KlimatologiRecord[];
@@ -60,22 +61,44 @@ export default function Asisten({ records = [] }: AsistenProps) {
     setLoading(true);
 
     try {
-      // Build previous history structure for backend
-      // Map back to simplified turn structure: { role: 'user'|'model', text: string }
-      const historyPayload = messages.slice(1).map(m => ({
+      // Perbaikan bug history: jangan pakai slice(1) karena pesan user pertama ikut terpotong
+      const historyPayload = messages.map(m => ({
         role: m.role,
         text: m.text
       }));
 
-      const data = await apiJsonRequest<{ text?: string }>('/api/gemini/chat', {
+      // Ambil Firebase ID Token dari user yang sedang login (atau token sesi aktif jika login via email/OTP)
+      const currentUser = getFirebaseAuth().currentUser;
+      const firebaseToken = currentUser ? await currentUser.getIdToken() : null;
+      const sessionAuth = getAuthHeaders().Authorization;
+      const authHeader = firebaseToken ? `Bearer ${firebaseToken}` : sessionAuth;
+      if (!authHeader) {
+        throw new Error('Sesi login Firebase tidak ditemukan. Silakan login ulang.');
+      }
+
+      const res = await fetch('/api/gemini/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeader,
+        },
         body: JSON.stringify({
           message: promptToSend,
           history: historyPayload,
           records: records.slice(0, 14),
         }),
       });
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.toLowerCase().includes('application/json')) {
+        throw new Error('Server tidak mengembalikan respon JSON yang valid.');
+      }
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || 'Gagal memperoleh respon dari asisten Gemini.');
+      }
+
       const rawText = data.text || 'Maaf, saya tidak memperoleh respon dari Gemini.';
       
       const assistantMessageId = (Date.now() + 1).toString();

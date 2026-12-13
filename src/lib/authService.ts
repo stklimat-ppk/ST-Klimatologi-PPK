@@ -74,6 +74,7 @@ export async function apiJsonRequest<T>(url: string, options: RequestInit = {}):
 
     const res = await fetch(url, {
       ...options,
+      credentials: 'include',
       headers: mergedHeaders,
       signal: controller.signal,
     });
@@ -105,6 +106,44 @@ export async function apiJsonRequest<T>(url: string, options: RequestInit = {}):
     throw new AuthApiError(err?.message || 'Gagal menghubungi server.', 'network_error');
   } finally {
     clearTimeout(timeoutId);
+  }
+}
+
+export async function fetchCurrentSession(): Promise<LoginResult | null> {
+  try {
+    const res = await apiJsonRequest<{
+      authenticated: boolean;
+      token?: string;
+      isAdmin?: boolean;
+      email?: string;
+      nama?: string;
+      instansi?: string;
+    }>('/api/auth/me');
+    if (res.authenticated && res.email) {
+      if (res.token) {
+        setAuthToken(res.token);
+      }
+      return {
+        success: true,
+        token: res.token,
+        isAdmin: Boolean(res.isAdmin),
+        email: res.email,
+        nama: res.nama || res.email,
+        instansi: res.instansi,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function logoutServerSession(): Promise<void> {
+  clearAuthToken();
+  try {
+    await apiJsonRequest('/api/auth/logout', { method: 'POST' });
+  } catch {
+    // Ignore logout network error
   }
 }
 

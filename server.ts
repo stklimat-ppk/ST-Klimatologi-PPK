@@ -8,8 +8,18 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import nodemailer from "nodemailer";
+import { initializeApp as initializeFirebaseAdmin, getApp as getFirebaseAdminApp, getApps as getFirebaseAdminApps } from "firebase-admin/app";
+import { getAuth as getFirebaseAdminAuth } from "firebase-admin/auth";
+import firebaseAppletConfig from "./firebase-applet-config.json" with { type: "json" };
 
 dotenv.config();
+
+const firebaseAdminApp = getFirebaseAdminApps().length
+  ? getFirebaseAdminApp()
+  : initializeFirebaseAdmin({
+      projectId: process.env.FIREBASE_PROJECT_ID || firebaseAppletConfig.projectId,
+    });
+const firebaseAdminAuth = getFirebaseAdminAuth(firebaseAdminApp);
 
 const ADMIN_EMAIL = "stklimat.ppk@gmail.com";
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
@@ -299,6 +309,7 @@ app.use((req, res, next) => {
       const parsedOrigin = new URL(origin);
       if (parsedOrigin.host === hostHeader) {
         res.header("Access-Control-Allow-Origin", origin);
+        res.header("Access-Control-Allow-Credentials", "true");
         res.header("Vary", "Origin");
       }
     } catch {
@@ -315,22 +326,103 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: "1mb" }));
 
+const SESSION_COOKIE_NAME = "siklimat_session";
+
+function getCookieValue(req: Request, name: string): string | null {
+  const cookieHeader = req.headers.cookie;
+  if (!cookieHeader) return null;
+  const pairs = cookieHeader.split(";");
+  for (const pair of pairs) {
+    const idx = pair.indexOf("=");
+    if (idx === -1) continue;
+    const key = pair.slice(0, idx).trim();
+    if (key === name) {
+      try {
+        return decodeURIComponent(pair.slice(idx + 1).trim());
+      } catch {
+        return pair.slice(idx + 1).trim();
+      }
+    }
+  }
+  return null;
+}
+
+function setSessionCookie(req: Request, res: Response, token: string) {
+  const isHttps = req.secure || req.headers["x-forwarded-proto"] === "https";
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    "HttpOnly",
+    "Path=/",
+    `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
+    isHttps ? "SameSite=None; Secure" : "SameSite=Lax",
+  ];
+  res.setHeader("Set-Cookie", parts.join("; "));
+}
+
+function clearSessionCookie(req: Request, res: Response) {
+  const isHttps = req.secure || req.headers["x-forwarded-proto"] === "https";
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    "HttpOnly",
+    "Path=/",
+    "Max-Age=0",
+    isHttps ? "SameSite=None; Secure" : "SameSite=Lax",
+  ];
+  res.setHeader("Set-Cookie", parts.join("; "));
+}
+
 interface AuthenticatedRequest extends Request {
   session?: SessionPayload;
 }
 
-function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  const headerToken = authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+  const cookieToken = getCookieValue(req, SESSION_COOKIE_NAME);
+  const token = headerToken || cookieToken;
+  if (!token) {
     return res.status(401).json({ error: "unauthorized", message: "Autentikasi diperlukan." });
   }
-  const token = authHeader.slice(7).trim();
   const payload = verifySessionToken(token);
-  if (!payload) {
+  if (payload) {
+    req.session = payload;
+    return next();
+  }
+
+  try {
+    const decoded = await firebaseAdminAuth.verifyIdToken(token);
+    if (!decoded.email || !decoded.email_verified) {
+      return res.status(403).json({ error: "unverified_email", message: "Email akun belum terverifikasi." });
+    }
+    const emailLower = decoded.email.toLowerCase();
+    if (emailLower === ADMIN_EMAIL) {
+      req.session = {
+        email: ADMIN_EMAIL,
+        isAdmin: true,
+        nama: decoded.name || "Administrator Klimatologi",
+        iat: Date.now(),
+        exp: Date.now() + SESSION_TTL_MS,
+      };
+      return next();
+    }
+    const userRow = db
+      .prepare("SELECT email, nama, instansi, status FROM users WHERE email = ?")
+      .get(emailLower) as { email: string; nama: string; instansi: string; status: string } | undefined;
+    if (userRow?.status === "verified" || req.originalUrl.startsWith("/api/gemini/chat")) {
+      req.session = {
+        email: emailLower,
+        isAdmin: false,
+        nama: userRow?.nama || decoded.name || emailLower,
+        instansi: userRow?.instansi,
+        iat: Date.now(),
+        exp: Date.now() + SESSION_TTL_MS,
+      };
+      return next();
+    }
+    return res.status(403).json({ error: "forbidden", message: "Akun belum diverifikasi oleh Administrator." });
+  } catch {
     return res.status(401).json({ error: "invalid_token", message: "Sesi telah berakhir. Silakan login kembali." });
   }
-  req.session = payload;
-  next();
 }
 
 function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
@@ -400,6 +492,8 @@ app.post("/api/auth/admin-setup", (req, res) => {
       isAdmin: true,
       nama: "Administrator Klimatologi",
     });
+
+    setSessionCookie(req, res, token);
 
     res.status(201).json({
       success: true,
@@ -533,6 +627,8 @@ app.post("/api/auth/login", (req, res) => {
         nama: "Administrator Klimatologi",
       });
 
+      setSessionCookie(req, res, token);
+
       return res.json({
         success: true,
         token,
@@ -583,6 +679,8 @@ app.post("/api/auth/login", (req, res) => {
       instansi: user.instansi,
     });
 
+    setSessionCookie(req, res, token);
+
     res.json({
       success: true,
       token,
@@ -594,6 +692,50 @@ app.post("/api/auth/login", (req, res) => {
   } catch (err: any) {
     res.status(500).json({ error: "server_error", message: err?.message || "Gagal login." });
   }
+});
+
+app.get("/api/auth/me", (req, res) => {
+  const authHeader = req.headers.authorization;
+  const headerToken = authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+  const cookieToken = getCookieValue(req, SESSION_COOKIE_NAME);
+  const token = headerToken || cookieToken;
+  if (!token) {
+    return res.json({ authenticated: false });
+  }
+  const payload = verifySessionToken(token);
+  if (!payload) {
+    return res.json({ authenticated: false });
+  }
+  if (!payload.isAdmin) {
+    const userRow = db
+      .prepare("SELECT email, nama, instansi, status FROM users WHERE email = ?")
+      .get(payload.email) as { email: string; nama: string; instansi: string; status: string } | undefined;
+    if (!userRow || userRow.status !== "verified") {
+      clearSessionCookie(req, res);
+      return res.json({ authenticated: false });
+    }
+    return res.json({
+      authenticated: true,
+      token,
+      isAdmin: false,
+      email: userRow.email,
+      nama: userRow.nama,
+      instansi: userRow.instansi,
+    });
+  }
+  return res.json({
+    authenticated: true,
+    token,
+    isAdmin: true,
+    email: payload.email,
+    nama: payload.nama,
+    instansi: payload.instansi,
+  });
+});
+
+app.post("/api/auth/logout", (req, res) => {
+  clearSessionCookie(req, res);
+  res.json({ success: true });
 });
 
 app.post("/api/auth/forgot-password", async (req, res) => {

@@ -1,0 +1,30 @@
+// Perbaikan bug history: jangan pakai slice(1) karena pesan user pertama ikut terpotong
+const historyPayload = messages.map(m => ({
+  role: m.role,
+  text: m.text
+}));
+
+// Ambil Firebase ID Token dari user yang sedang login
+const currentUser = getFirebaseAuth().currentUser;
+const token = currentUser ? await currentUser.getIdToken() : null;
+if (!token) {
+  throw new Error('Sesi login Firebase tidak ditemukan. Silakan login ulang.');
+}
+
+const res = await fetch('/api/gemini/chat', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  },
+  body: JSON.stringify({
+    message: promptToSend,
+    history: historyPayload,
+    records: records.slice(0, 14),
+  }),
+});
+
+const data = await res.json();
+if (!res.ok) {
+  throw new Error(data?.error || 'Gagal memperoleh respon dari asisten Gemini.');
+}

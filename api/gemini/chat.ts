@@ -1,4 +1,15 @@
 import { GoogleGenAI } from "@google/genai";
+import { initializeApp, getApps } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+
+// Inisialisasi Firebase Admin TANPA import file JSON
+if (!getApps().length) {
+  initializeApp({
+    projectId: process.env.FIREBASE_PROJECT_ID || "knotted-incentive-t6ppv",
+  });
+}
+
+const adminAuth = getAuth();
 
 export default async function handler(req: any, res: any) {
   if (req.method === "OPTIONS") {
@@ -10,17 +21,37 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
+  // === PENGAMANAN BARU: Cek apakah user sudah login via Firebase ===
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    res.status(401).json({ error: "Anda harus login terlebih dahulu untuk memakai Asisten Gemini." });
+    return;
+  }
+
+  try {
+    const idToken = authHeader.slice(7).trim(); // Ambil token setelah kata "Bearer "
+    const decoded = await adminAuth.verifyIdToken(idToken);
+    if (!decoded.email_verified) {
+      res.status(403).json({ error: "Email akun belum terverifikasi." });
+      return;
+    }
+  } catch {
+    res.status(401).json({ error: "Sesi login tidak valid atau kedaluwarsa. Silakan login ulang." });
+    return;
+  }
+  // =================================================================
+
   try {
     const { message, history, records } = req.body || {};
-    if (!message) {
+    if (!message || typeof message !== "string") {
       res.status(400).json({ error: "Pesan tidak boleh kosong" });
       return;
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey === "MY_GEMINI_API_KEY" || apiKey.trim() === "") {
-      res.status(400).json({
-        error: "Kunci API Gemini belum dikonfigurasi pada Vercel Environment Variables (GEMINI_API_KEY).",
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
+      res.status(500).json({
+        error: "GEMINI_API_KEY belum dikonfigurasi pada Vercel Environment Variables.",
       });
       return;
     }
@@ -32,7 +63,7 @@ export default async function handler(req: any, res: any) {
     const recordsText = recentRecords
       .map(
         (r: any) =>
-          `- Tanggal: ${r.tanggal}, Penyinaran: ${r.lamaPenyinaran} jam, Suhu: ${r.suhuMin}°C s/d ${r.suhuMax}°C (Rata-rata: ${r.suhuRerata}°C), Kelembaban: ${r.kelembaban}%, Angin: ${r.kecepatanAngin} km/jam (Arah: ${r.arahAngin || "-"}), Hujan: ${r.curahHujan} mm, Evaporasi: ${r.evaporasi} mm. Catatan: ${r.catatan || "-"}`
+          `- Tanggal: ${r.tanggal}, Penyinaran: ${r.lamaPenyinaran} jam, Suhu: ${r.suhuMin}°C s/d ${r.suhuMax}°C (Rata-rata: ${r.suhuRerata}°C), Kelembaban: ${r.kelembaban}%, Angin: ${r.kecepatanAngin} km/jam, Hujan: ${r.curahHujan} mm, Evaporasi: ${r.evaporasi} mm. Catatan: ${r.catatan || "-"}`
       )
       .join("\n");
 
@@ -48,10 +79,12 @@ Berikan tanggapan yang profesional, informatif, ramah, dan solutif dalam Bahasa 
     const formattedContents: any[] = [];
     if (Array.isArray(history)) {
       for (const turn of history) {
-        formattedContents.push({
-          role: turn.role === "user" ? "user" : "model",
-          parts: [{ text: turn.text }],
-        });
+        if (turn && typeof turn.text === "string") {
+          formattedContents.push({
+            role: turn.role === "user" ? "user" : "model",
+            parts: [{ text: turn.text }],
+          });
+        }
       }
     }
     formattedContents.push({
@@ -59,22 +92,18 @@ Berikan tanggapan yang profesional, informatif, ramah, dan solutif dalam Bahasa 
       parts: [{ text: message }],
     });
 
-    const modelsToTry = [
-      { name: "gemini-2.5-flash", config: { systemInstruction, temperature: 0.7 } },
-      { name: "gemini-3.1-flash-lite", config: { systemInstruction, temperature: 0.7 } },
-    ];
-
+    const modelsToTry = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
     let responseText: string | undefined;
     let lastError: any = null;
 
-    for (const modelOption of modelsToTry) {
+    for (const modelName of modelsToTry) {
       try {
         const response = await ai.models.generateContent({
-          model: modelOption.name,
+          model: modelName,
           contents: formattedContents,
-          config: modelOption.config,
+          config: { systemInstruction, temperature: 0.7 },
         });
-        if (response && response.text) {
+        if (response?.text) {
           responseText = response.text;
           break;
         }

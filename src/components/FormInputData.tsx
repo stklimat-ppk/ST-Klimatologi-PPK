@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, HelpCircle, Activity, Info, Calendar, RotateCcw } from 'lucide-react';
 import { KlimatologiRecord } from '../types';
-import { apiJsonRequest } from '../lib/authService';
+import { saveKlimatologiRecordToFirestore } from '../lib/firestoreService';
 
 interface FormInputDataProps {
   onClose: () => void;
@@ -341,14 +341,10 @@ export default function FormInputData({ onClose, onSubmitSuccess, editingRecord 
     };
 
     try {
-      const result = await apiJsonRequest<KlimatologiRecord>('/api/klimatologi', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const result = await saveKlimatologiRecordToFirestore(payload);
       onSubmitSuccess(result);
     } catch (err: unknown) {
-      let msg = err instanceof Error ? err.message : 'Gagal menyimpan data klimatologi ke server.';
+      let msg = err instanceof Error ? err.message : 'Gagal menyimpan data klimatologi ke Firestore.';
       try {
         const parsed = JSON.parse(msg);
         if (parsed?.error) msg = String(parsed.error);
