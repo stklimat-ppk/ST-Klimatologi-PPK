@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Sparkles, RefreshCw, AlertCircle, Bookmark, CheckCircle2, MessageSquare } from 'lucide-react';
+import { Send, Sparkles, RefreshCw, AlertCircle } from 'lucide-react';
 import { ChatMessage, KlimatologiRecord } from '../types';
 import { getFirebaseAuth } from '../lib/firebaseClient';
-import { getAuthHeaders } from '../lib/authService';
 
 interface AsistenProps {
   records?: KlimatologiRecord[];
@@ -16,11 +15,10 @@ export default function Asisten({ records = [] }: AsistenProps) {
   const [error, setError] = useState<string | null>(null);
   const [showConfirmReset, setShowConfirmReset] = useState(false);
   const [typingMessageId, setTypingMessageId] = useState<string | null>(null);
-  
-  const chatEndRef = useRef<HTMLDivElement>(null);
-  const typingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Clean typing interval on unmount
+  const chatEndRef = useRef<HTMLDivElement>(null);
+  const typingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   useEffect(() => {
     return () => {
       if (typingIntervalRef.current) {
@@ -29,7 +27,6 @@ export default function Asisten({ records = [] }: AsistenProps) {
     };
   }, []);
 
-  // Auto scroll to bottom
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
@@ -39,48 +36,41 @@ export default function Asisten({ records = [] }: AsistenProps) {
     const promptToSend = (presetText || userInput).trim();
     if (!promptToSend || loading) return;
 
-    // Stop and clear any ongoing typing effect preceding this
     if (typingIntervalRef.current) {
       clearInterval(typingIntervalRef.current);
       typingIntervalRef.current = null;
     }
     setTypingMessageId(null);
 
-    // Clear main input
     if (!presetText) setUserInput('');
     setError(null);
 
-    // Append user message
     const userMsg: ChatMessage = {
       id: Date.now().toString(),
       role: 'user',
       text: promptToSend,
-      timestamp: new Date()
+      timestamp: new Date(),
     };
-    setMessages(prev => [...prev, userMsg]);
+    setMessages((prev) => [...prev, userMsg]);
     setLoading(true);
 
     try {
-      // Perbaikan bug history: jangan pakai slice(1) karena pesan user pertama ikut terpotong
-      const historyPayload = messages.map(m => ({
+      const historyPayload = messages.map((m) => ({
         role: m.role,
-        text: m.text
+        text: m.text,
       }));
 
-      // Ambil Firebase ID Token dari user yang sedang login (atau token sesi aktif jika login via email/OTP)
       const currentUser = getFirebaseAuth().currentUser;
-      const firebaseToken = currentUser ? await currentUser.getIdToken() : null;
-      const sessionAuth = getAuthHeaders().Authorization;
-      const authHeader = firebaseToken ? `Bearer ${firebaseToken}` : sessionAuth;
-      if (!authHeader) {
-        throw new Error('Sesi login Firebase tidak ditemukan. Silakan login ulang.');
+      const token = currentUser ? await currentUser.getIdToken() : null;
+      if (!token) {
+        throw new Error('Sesi login Firebase tidak ditemukan. Silakan keluar dan masuk ulang.');
       }
 
       const res = await fetch('/api/gemini/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: authHeader,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           message: promptToSend,
@@ -89,52 +79,49 @@ export default function Asisten({ records = [] }: AsistenProps) {
         }),
       });
 
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.toLowerCase().includes('application/json')) {
-        throw new Error('Server tidak mengembalikan respon JSON yang valid.');
+      const rawTextResponse = await res.text();
+      let data: { text?: string; error?: string } | null = null;
+      try {
+        data = JSON.parse(rawTextResponse);
+      } catch {
+        // non-JSON response
       }
 
-      const data = await res.json();
       if (!res.ok) {
-        throw new Error(data?.error || 'Gagal memperoleh respon dari asisten Gemini.');
+        throw new Error(
+          data?.error || `Server error (HTTP ${res.status}). Pastikan /api/gemini/chat sudah aktif.`
+        );
       }
 
-      const rawText = data.text || 'Maaf, saya tidak memperoleh respon dari Gemini.';
-      
+      const rawText = data?.text || 'Maaf, saya tidak memperoleh respon dari Gemini.';
       const assistantMessageId = (Date.now() + 1).toString();
-      
-      // Stop the waiting loader
-      setLoading(false);
 
-      // Initialize the assistant message with empty text, then stream it
-      setMessages(prev => [
+      setLoading(false);
+      setMessages((prev) => [
         ...prev,
         {
           id: assistantMessageId,
           role: 'assistant',
           text: '',
-          timestamp: new Date()
-        }
+          timestamp: new Date(),
+        },
       ]);
 
       setTypingMessageId(assistantMessageId);
 
-      // Start typewriter typing effect
       let typedText = '';
       let currentIndex = 0;
-      
-      // Speed up typing dynamically: longer responses print more chars per block so the user isn't kept waiting.
       const stepSize = rawText.length > 800 ? 5 : rawText.length > 400 ? 3 : 1;
-      const speed = 15; // Natural human feeling typing interval
+      const speed = 15;
 
       typingIntervalRef.current = setInterval(() => {
         if (currentIndex < rawText.length) {
           typedText += rawText.slice(currentIndex, currentIndex + stepSize);
           currentIndex += stepSize;
-          
-          setMessages(prev => prev.map(m => 
-            m.id === assistantMessageId ? { ...m, text: typedText } : m
-          ));
+
+          setMessages((prev) =>
+            prev.map((m) => (m.id === assistantMessageId ? { ...m, text: typedText } : m))
+          );
         } else {
           if (typingIntervalRef.current) {
             clearInterval(typingIntervalRef.current);
@@ -143,7 +130,6 @@ export default function Asisten({ records = [] }: AsistenProps) {
           setTypingMessageId(null);
         }
       }, speed);
-
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'Koneksi ke asisten terputus. Silakan coba kembali.');
@@ -161,31 +147,29 @@ export default function Asisten({ records = [] }: AsistenProps) {
       typingIntervalRef.current = null;
     }
     setTypingMessageId(null);
-
     setMessages([]);
     setError(null);
     setShowConfirmReset(false);
   };
 
-  // Preset suggestions targeting rubber agronomy climatology
   const suggestions = [
     'Rekomendasi sadap karet berdasarkan cuaca 7 hari terakhir?',
     'Apa risiko penyakit daun karet berkait kelembaban tinggi?',
     'Bagaimana rumus perhitungan BMKG untuk evaporasi panci kelas A?',
-    'Suhu ideal terbaik untuk sadap karet getah maksimal jam berapa?'
+    'Suhu ideal terbaik untuk sadap karet getah maksimal jam berapa?',
   ];
 
   return (
     <div className="flex h-[calc(100vh-8rem)] flex-col rounded-2xl border border-slate-100 bg-white shadow-sm overflow-hidden">
-      
-      {/* Bot Chat Header */}
       <div className="flex items-center justify-between bg-slate-900 px-6 py-4 text-white">
         <div className="flex items-center gap-2">
           <div className="relative flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs">
             <Sparkles className="h-5 w-5 animate-pulse" />
           </div>
           <div>
-            <h3 className="font-display text-sm font-bold tracking-tight">Climatology AI Assistant</h3>
+            <h3 className="font-display text-sm font-bold tracking-tight">
+              Climatology AI Assistant
+            </h3>
             <span className="flex items-center gap-1 text-[10px] font-medium text-emerald-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping"></span>
               Google Gemini Powered (Active Engine)
@@ -203,9 +187,7 @@ export default function Asisten({ records = [] }: AsistenProps) {
         </button>
       </div>
 
-      {/* Main Chat Messages List */}
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 bg-slate-50/50">
-        
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center min-h-[85%] max-w-lg mx-auto text-center space-y-6 py-4 animate-in fade-in duration-300">
             <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg">
@@ -219,14 +201,14 @@ export default function Asisten({ records = [] }: AsistenProps) {
                 Asisten AI Sembawa siap membantu Anda. Kirim pesan sapaan hangat atau klik rekomendasi pertanyaan agroklimatologi tanaman karet berikut untuk memulai:
               </p>
             </div>
-            
+
             <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
               {suggestions.map((s, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => handleSendMessage(undefined, s)}
-                  className="rounded-xl bg-white border border-slate-200/60 hover:border-emerald-300 hover:bg-emerald-50/20 p-3 text-left text-xs font-semibold text-slate-700 hover:text-emerald-850 shadow-xs cursor-pointer transition-all duration-155 hover:shadow-xs active:scale-95"
+                  className="rounded-xl bg-white border border-slate-200/60 hover:border-emerald-300 hover:bg-emerald-50/20 p-3 text-left text-xs font-semibold text-slate-700 hover:text-emerald-800 shadow-xs cursor-pointer transition-all duration-150 active:scale-95"
                 >
                   {s}
                 </button>
@@ -243,42 +225,40 @@ export default function Asisten({ records = [] }: AsistenProps) {
               className={`flex w-full ${isBot ? 'justify-start' : 'justify-end'} animate-in fade-in duration-150`}
             >
               <div className={`flex max-w-[85%] items-start gap-3 ${!isBot && 'flex-row-reverse'}`}>
-                {/* Avatar */}
-                <div 
+                <div
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold leading-none ${
-                    isBot 
-                      ? 'bg-emerald-600 text-white' 
-                      : 'bg-slate-800 text-white'
+                    isBot ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-white'
                   }`}
                 >
                   {isBot ? 'AI' : 'US'}
                 </div>
 
-                {/* Bubble */}
                 <div className="space-y-1">
-                  <div 
+                  <div
                     className={`rounded-2xl px-4 py-3 text-xs leading-relaxed shadow-xs ${
-                      isBot 
-                        ? 'bg-white border border-slate-100 text-slate-800 rounded-tl-none' 
+                      isBot
+                        ? 'bg-white border border-slate-100 text-slate-800 rounded-tl-none'
                         : 'bg-emerald-600 text-white rounded-tr-none'
                     }`}
                   >
-                    {/* Preserve line breaks and render simple markdown styling blocks */}
                     <p className="whitespace-pre-wrap">
                       {m.text.split('\n').map((line, idx) => {
-                        // Very simple parser for Bold **text**
                         let content: React.ReactNode = line;
                         const boldPattern = /\*\*(.*?)\*\*/g;
-                        
+
                         if (line.match(boldPattern)) {
                           const parts = line.split(boldPattern);
-                          content = parts.map((part, pIdx) => {
-                            // Even indexes are text, odd indexes are bold matches
-                            return pIdx % 2 === 1 ? <strong key={pIdx} className="font-bold text-slate-950">{part}</strong> : part;
-                          });
+                          content = parts.map((part, pIdx) =>
+                            pIdx % 2 === 1 ? (
+                              <strong key={pIdx} className="font-bold text-slate-950">
+                                {part}
+                              </strong>
+                            ) : (
+                              part
+                            )
+                          );
                         }
 
-                        // Very simple italic bullet formatting: - *text*
                         return (
                           <span key={idx} className="block mt-1 first:mt-0">
                             {content}
@@ -299,7 +279,6 @@ export default function Asisten({ records = [] }: AsistenProps) {
           );
         })}
 
-        {/* Loading placeholder */}
         {loading && (
           <div className="flex w-full justify-start animate-pulse">
             <div className="flex max-w-[70%] items-start gap-3">
@@ -311,7 +290,9 @@ export default function Asisten({ records = [] }: AsistenProps) {
                   <span className="h-1.5 w-1.5 bg-emerald-600 rounded-full animate-bounce"></span>
                   <span className="h-1.5 w-1.5 bg-emerald-600 rounded-full animate-bounce [animation-delay:0.2s]"></span>
                   <span className="h-1.5 w-1.5 bg-emerald-600 rounded-full animate-bounce [animation-delay:0.4s]"></span>
-                  <span className="ml-1 text-[10px] tracking-wider uppercase font-bold text-slate-400">Gemini sedang menganalisis klimatologi karet...</span>
+                  <span className="ml-1 text-[10px] tracking-wider uppercase font-bold text-slate-400">
+                    Gemini sedang menganalisis klimatologi karet...
+                  </span>
                 </div>
               </div>
             </div>
@@ -331,8 +312,10 @@ export default function Asisten({ records = [] }: AsistenProps) {
         <div ref={chatEndRef} />
       </div>
 
-      {/* Input Message Form */}
-      <form onSubmit={handleSendMessage} className="border-t border-slate-100 p-4 bg-white flex items-center gap-2">
+      <form
+        onSubmit={handleSendMessage}
+        className="border-t border-slate-100 p-4 bg-white flex items-center gap-2"
+      >
         <input
           type="text"
           value={userInput}
@@ -350,9 +333,11 @@ export default function Asisten({ records = [] }: AsistenProps) {
         </button>
       </form>
 
-      {/* Custom Confirmation Modal: Reset Chat */}
       {showConfirmReset && (
-        <div id="reset-confirm-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200">
+        <div
+          id="reset-confirm-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs animate-in fade-in duration-200"
+        >
           <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-150 text-slate-800 dark:text-slate-100">
             <div className="flex items-center gap-3 text-emerald-600 dark:text-emerald-400 mb-4">
               <div className="rounded-full bg-emerald-50 dark:bg-emerald-950/30 p-2.5 border border-emerald-100 dark:border-emerald-900/40">

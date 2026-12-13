@@ -13,11 +13,6 @@ import LoginPage from './components/LoginPage';
 import { KlimatologiRecord, ActiveTab } from './types';
 import { getFirebaseAuth } from './lib/firebaseClient';
 import {
-  apiJsonRequest,
-  fetchCurrentSession,
-  logoutServerSession,
-} from './lib/authService';
-import {
   resolveAuthenticatedSession,
   subscribeKlimatologiRecords,
   fetchKlimatologiRecordsOnce,
@@ -27,8 +22,6 @@ import {
   signOutFirebase,
 } from './lib/firestoreService';
 import { Leaf, RefreshCw, AlertCircle } from 'lucide-react';
-
-type AuthSource = 'firebase' | 'server' | null;
 
 function extractReadableError(err: unknown, fallback: string): string {
   const raw = err instanceof Error ? err.message : String(err);
@@ -68,95 +61,44 @@ export default function App() {
   }, [isDarkMode]);
 
   // Authenticated session state
-  const [authSource, setAuthSource] = useState<AuthSource>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [userName, setUserName] = useState<string | null>(null);
   const userEmailRef = useRef<string | null>(null);
-  const authSourceRef = useRef<AuthSource>(null);
 
   useEffect(() => {
     userEmailRef.current = userEmail;
   }, [userEmail]);
 
-  useEffect(() => {
-    authSourceRef.current = authSource;
-  }, [authSource]);
-
   // Modal State
   const [showInputModal, setShowInputModal] = useState(false);
   const [editingRecord, setEditingRecord] = useState<KlimatologiRecord | null>(null);
 
-  const loadServerKlimatologiRecords = useCallback(async (silent = false) => {
-    if (!silent) {
-      setLoading(true);
-      setError(null);
-    }
-    try {
-      const data = await apiJsonRequest<KlimatologiRecord[]>('/api/klimatologi');
-      setRecords(data);
-      setError(null);
-    } catch (err) {
-      if (!silent) {
-        setError(extractReadableError(err, 'Gagal memuat data klimatologi dari server.'));
-      }
-    } finally {
-      if (!silent) {
-        setLoading(false);
-      }
-    }
-  }, []);
-
-  // Listen to Firebase Auth state & restore server session on F5 refresh
+  // Listen to Firebase Auth state & subscribe to Firestore real-time data
   useEffect(() => {
     const auth = getFirebaseAuth();
-    let isActive = true;
+    let unsubscribeRecords: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (fbUser) => {
-      if (!isActive) return;
-
-      // Preserve active server Email/Password session (e.g. if admin connects Google Drive popup in KeamananStasiun)
-      if (authSourceRef.current === 'server') {
-        setAuthChecking(false);
-        return;
+      if (unsubscribeRecords) {
+        unsubscribeRecords();
+        unsubscribeRecords = null;
       }
 
       if (!fbUser) {
-        try {
-          const serverSession = await fetchCurrentSession();
-          if (!isActive) return;
-          if (serverSession) {
-            authSourceRef.current = 'server';
-            setAuthSource('server');
-            setUserEmail(serverSession.email);
-            setIsAdmin(serverSession.isAdmin);
-            setUserName(serverSession.nama);
-            setError(null);
-          } else {
-            authSourceRef.current = null;
-            setAuthSource(null);
-            setUserEmail(null);
-            setIsAdmin(false);
-            setUserName(null);
-            setRecords([]);
-            setLoading(false);
-          }
-        } finally {
-          if (isActive) {
-            setAuthChecking(false);
-          }
-        }
+        setUserEmail(null);
+        setIsAdmin(false);
+        setUserName(null);
+        setRecords([]);
+        setLoading(false);
+        setAuthChecking(false);
         return;
       }
 
       try {
         const session = await resolveAuthenticatedSession(fbUser);
-        if (!isActive) return;
-
         if (session.status === 'admin' || session.status === 'verified') {
           const isFreshLogin = userEmailRef.current !== session.email;
-          authSourceRef.current = 'firebase';
-          setAuthSource('firebase');
           setUserEmail(session.email);
           setIsAdmin(session.isAdmin);
           setUserName(session.nama);
@@ -165,84 +107,43 @@ export default function App() {
           if (isFreshLogin && session.isAdmin) {
             setActiveTab('keamanan');
           }
+
+          setLoading(true);
+          unsubscribeRecords = subscribeKlimatologiRecords(
+            (data) => {
+              setRecords(data);
+              setError(null);
+              setLoading(false);
+            },
+            (err) => {
+              setError(extractReadableError(err, 'Gagal memuat data klimatologi dari Firestore.'));
+              setLoading(false);
+            }
+          );
         } else {
-          const serverSession = await fetchCurrentSession();
-          if (!isActive) return;
-          if (serverSession) {
-            authSourceRef.current = 'server';
-            setAuthSource('server');
-            setUserEmail(serverSession.email);
-            setIsAdmin(serverSession.isAdmin);
-            setUserName(serverSession.nama);
-            setError(null);
-          } else {
-            authSourceRef.current = null;
-            setAuthSource(null);
-            setUserEmail(null);
-            setIsAdmin(false);
-            setUserName(null);
-            setRecords([]);
-            setLoading(false);
-          }
+          setUserEmail(null);
+          setIsAdmin(false);
+          setUserName(null);
+          setRecords([]);
+          setLoading(false);
         }
       } catch (err) {
-        if (!isActive) return;
         setError(extractReadableError(err, 'Gagal memverifikasi sesi akun Google.'));
-        authSourceRef.current = null;
-        setAuthSource(null);
         setUserEmail(null);
         setIsAdmin(false);
         setLoading(false);
       } finally {
-        if (isActive) {
-          setAuthChecking(false);
-        }
+        setAuthChecking(false);
       }
     });
 
     return () => {
-      isActive = false;
       unsubscribeAuth();
+      if (unsubscribeRecords) unsubscribeRecords();
     };
   }, []);
 
-  // Subscribe to real-time Firestore updates whenever authenticated via Firebase Auth
-  useEffect(() => {
-    if (authSource !== 'firebase' || !userEmail) return;
-    setLoading(true);
-    const unsubscribe = subscribeKlimatologiRecords(
-      (data) => {
-        setRecords(data);
-        setError(null);
-        setLoading(false);
-      },
-      (err) => {
-        setError(extractReadableError(err, 'Gagal memuat data klimatologi dari Firestore.'));
-        setLoading(false);
-      }
-    );
-    return () => unsubscribe();
-  }, [authSource, userEmail]);
-
-  // Load & periodically sync server SQLite data when logged in via Email/Password
-  useEffect(() => {
-    if (authSource !== 'server' || !userEmail) return;
-    loadServerKlimatologiRecords(false);
-  }, [authSource, userEmail, loadServerKlimatologiRecords]);
-
-  useEffect(() => {
-    if (authSource !== 'server' || !userEmail || showInputModal) return;
-    const interval = setInterval(() => {
-      loadServerKlimatologiRecords(true);
-    }, 10000);
-    return () => clearInterval(interval);
-  }, [authSource, userEmail, showInputModal, loadServerKlimatologiRecords]);
-
   const handleRetryFetch = useCallback(async () => {
-    if (authSourceRef.current === 'server') {
-      await loadServerKlimatologiRecords(false);
-      return;
-    }
     setLoading(true);
     setError(null);
     try {
@@ -253,13 +154,11 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [loadServerKlimatologiRecords]);
+  }, []);
 
   const handleLoginToggle = async () => {
     if (userEmail) {
-      authSourceRef.current = null;
-      setAuthSource(null);
-      await Promise.allSettled([signOutFirebase(), logoutServerSession()]);
+      await signOutFirebase();
       setIsAdmin(false);
       setUserEmail(null);
       setUserName(null);
@@ -270,11 +169,6 @@ export default function App() {
   };
 
   const handleLoginSuccess = (email: string, isUserAdmin: boolean, nama: string, _instansi?: string) => {
-    const fbEmail = getFirebaseAuth().currentUser?.email?.trim().toLowerCase();
-    const nextSource: AuthSource =
-      fbEmail && fbEmail === email.trim().toLowerCase() ? 'firebase' : 'server';
-    authSourceRef.current = nextSource;
-    setAuthSource(nextSource);
     setUserEmail(email);
     setIsAdmin(isUserAdmin);
     setUserName(nama);
@@ -302,11 +196,7 @@ export default function App() {
 
   const handleDeleteRecord = async (id: string) => {
     try {
-      if (authSourceRef.current === 'firebase') {
-        await deleteKlimatologiRecordFromFirestore(id);
-      } else {
-        await apiJsonRequest(`/api/klimatologi/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      }
+      await deleteKlimatologiRecordFromFirestore(id);
       setRecords((prev) => prev.filter((item) => item.id !== id));
     } catch (err) {
       setError(extractReadableError(err, 'Error saat menghapus data.'));
@@ -315,11 +205,7 @@ export default function App() {
 
   const handleDeleteAllRecords = async () => {
     try {
-      if (authSourceRef.current === 'firebase') {
-        await deleteAllKlimatologiRecordsFromFirestore();
-      } else {
-        await apiJsonRequest('/api/klimatologi', { method: 'DELETE' });
-      }
+      await deleteAllKlimatologiRecordsFromFirestore();
       setRecords([]);
     } catch (err) {
       setError(extractReadableError(err, 'Error saat menghapus semua data.'));
@@ -329,14 +215,9 @@ export default function App() {
   const handleSeedSampleData = async () => {
     try {
       setLoading(true);
-      if (authSourceRef.current === 'firebase') {
-        await seedSampleKlimatologiData();
-        const data = await fetchKlimatologiRecordsOnce();
-        setRecords(data);
-      } else {
-        await apiJsonRequest('/api/klimatologi/seed', { method: 'POST' });
-        await loadServerKlimatologiRecords(false);
-      }
+      await seedSampleKlimatologiData();
+      const data = await fetchKlimatologiRecordsOnce();
+      setRecords(data);
     } catch (err) {
       setError(extractReadableError(err, 'Gagal mengisi data contoh.'));
     } finally {
