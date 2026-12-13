@@ -1,0 +1,17 @@
+  const emailResult = await notifyEmailBestEffort(guestEmail, subject, body);
+
+  const updatedSnap = await getDoc(userRef);
+  const updatedData = updatedSnap.data() || {};
+  return {
+    uid: guestUid,
+    email: (updatedData.email as string) || guestEmail,
+    nama: (updatedData.nama as string) || guestName,
+    instansi: (updatedData.instansi as string) || '',
+    tujuan: (updatedData.tujuan as string) || '',
+    status,
+    createdAt: timestampToIso(updatedData.createdAt),
+    updatedAt: timestampToIso(updatedData.updatedAt),
+    verifiedAt: updatedData.verifiedAt ? timestampToIso(updatedData.verifiedAt) : undefined,
+    emailSent: emailResult.sent,
+    emailError: emailResult.error,
+  } as GuestUser & { emailSent?: boolean; emailError?: string };

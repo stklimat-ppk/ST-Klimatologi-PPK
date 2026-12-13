@@ -62,7 +62,19 @@ function extractReadableError(err: unknown, fallback: string): string {
   const raw = err instanceof Error ? err.message : String(err);
   try {
     const parsed = JSON.parse(raw);
-    if (parsed?.error) return String(parsed.error);
+    if (parsed && typeof parsed === 'object' && parsed.error) {
+      const detail = [
+        parsed.operationType ? `op=${parsed.operationType}` : '',
+        parsed.path ? `path=${parsed.path}` : '',
+        parsed.authInfo?.email ? `email=${parsed.authInfo.email}` : '',
+        parsed.authInfo?.emailVerified !== undefined
+          ? `verified=${parsed.authInfo.emailVerified}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
+      return detail ? `${parsed.error} (${detail})` : String(parsed.error);
+    }
   } catch {
     // not JSON
   }
@@ -365,14 +377,33 @@ export default function KeamananStasiun() {
     try {
       setSuccessNotification(null);
       setError(null);
-      const updatedUser = await verifyGuestInFirestore(user.uid, user.email, user.nama, status);
+      const updatedUser = (await verifyGuestInFirestore(
+        user.uid,
+        user.email,
+        user.nama,
+        status
+      )) as GuestUser & { emailSent?: boolean; emailError?: string };
 
       setGuests((prev) => prev.map((g) => (g.uid === user.uid ? updatedUser : g)));
 
       if (status === 'verified') {
-        setSuccessNotification(`Sukses menyetujui akun tamu! Log notifikasi dicatat untuk ${user.email}.`);
+        if (updatedUser.emailSent) {
+          setSuccessNotification(
+            `Sukses menyetujui akun tamu! Email pemberitahuan ACC telah dikirim langsung ke ${user.email}.`
+          );
+        } else {
+          setSuccessNotification(
+            `Akun tamu disetujui, namun email gagal dikirim (${updatedUser.emailError || 'cek SMTP Vercel'}).`
+          );
+        }
       } else {
-        setSuccessNotification(`Tamu dengan alamat email ${user.email} berhasil ditolak.`);
+        if (updatedUser.emailSent) {
+          setSuccessNotification(
+            `Permohonan ${user.email} ditolak & email pemberitahuan telah dikirim.`
+          );
+        } else {
+          setSuccessNotification(`Tamu dengan alamat email ${user.email} berhasil ditolak.`);
+        }
       }
 
       const logs = await fetchAllEmailLogsFromFirestore();

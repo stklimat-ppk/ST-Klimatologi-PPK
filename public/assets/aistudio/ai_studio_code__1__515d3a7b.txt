@@ -1,0 +1,29 @@
+async function notifyEmailBestEffort(
+  to: string,
+  subject: string,
+  body: string
+): Promise<{ sent: boolean; error?: string }> {
+  try {
+    const token = await getFirebaseAuth().currentUser?.getIdToken();
+    if (!token) {
+      return { sent: false, error: 'Token login tidak ditemukan.' };
+    }
+
+    const res = await fetch('/api/notify-email', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ to, subject, body }),
+    });
+
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.sent) {
+      return { sent: false, error: data?.error || `HTTP ${res.status}` };
+    }
+    return { sent: true };
+  } catch (err: any) {
+    return { sent: false, error: err?.message || 'Gagal menghubungi server email.' };
+  }
+}

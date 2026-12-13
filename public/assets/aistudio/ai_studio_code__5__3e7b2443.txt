@@ -1,0 +1,22 @@
+function extractReadableError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && parsed.error) {
+      const detail = [
+        parsed.operationType ? `op=${parsed.operationType}` : '',
+        parsed.path ? `path=${parsed.path}` : '',
+        parsed.authInfo?.email ? `email=${parsed.authInfo.email}` : '',
+        parsed.authInfo?.emailVerified !== undefined
+          ? `verified=${parsed.authInfo.emailVerified}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
+      return detail ? `${parsed.error} (${detail})` : String(parsed.error);
+    }
+  } catch {
+    // not JSON
+  }
+  return raw || fallback;
+}

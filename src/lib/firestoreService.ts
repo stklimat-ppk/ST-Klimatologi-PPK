@@ -74,14 +74,34 @@ function timestampToIso(val: unknown): string {
   return new Date().toISOString();
 }
 
-function notifyEmailBestEffort(to: string, subject: string, body: string) {
-  fetch('/api/notify-email', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ to, subject, body }),
-  }).catch(() => {
-    // Non-blocking best-effort SMTP delivery
-  });
+async function notifyEmailBestEffort(
+  to: string,
+  subject: string,
+  body: string
+): Promise<{ sent: boolean; error?: string }> {
+  try {
+    const token = await getFirebaseAuth().currentUser?.getIdToken();
+    if (!token) {
+      return { sent: false, error: 'Token login tidak ditemukan.' };
+    }
+
+    const res = await fetch('/api/notify-email', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ to, subject, body }),
+    });
+
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.sent) {
+      return { sent: false, error: data?.error || `HTTP ${res.status}` };
+    }
+    return { sent: true };
+  } catch (err: any) {
+    return { sent: false, error: err?.message || 'Gagal menghubungi server email.' };
+  }
 }
 
 export async function signInWithGooglePopup(extraScopes: string[] = []): Promise<{
@@ -231,7 +251,7 @@ export async function registerGuestInFirestore(params: {
     handleFirestoreError(error, OperationType.CREATE, logPath);
   }
 
-  notifyEmailBestEffort(ADMIN_EMAIL, subject, body);
+  await notifyEmailBestEffort(ADMIN_EMAIL, subject, body);
 
   return {
     status: 'pending',
@@ -631,7 +651,7 @@ export async function verifyGuestInFirestore(
   guestEmail: string,
   guestName: string,
   status: 'verified' | 'rejected'
-): Promise<GuestUser> {
+): Promise<GuestUser & { emailSent?: boolean; emailError?: string }> {
   const auth = getFirebaseAuth();
   const adminUid = auth.currentUser?.uid;
   if (!adminUid) {
@@ -683,7 +703,7 @@ export async function verifyGuestInFirestore(
     handleFirestoreError(error, OperationType.CREATE, logPath);
   }
 
-  notifyEmailBestEffort(guestEmail, subject, body);
+  const emailResult = await notifyEmailBestEffort(guestEmail, subject, body);
 
   const updatedSnap = await getDoc(userRef);
   const updatedData = updatedSnap.data() || {};
@@ -697,5 +717,7 @@ export async function verifyGuestInFirestore(
     createdAt: timestampToIso(updatedData.createdAt),
     updatedAt: timestampToIso(updatedData.updatedAt),
     verifiedAt: updatedData.verifiedAt ? timestampToIso(updatedData.verifiedAt) : undefined,
-  };
+    emailSent: emailResult.sent,
+    emailError: emailResult.error,
+  } as GuestUser & { emailSent?: boolean; emailError?: string };
 }

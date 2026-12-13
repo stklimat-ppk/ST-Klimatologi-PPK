@@ -1,0 +1,28 @@
+      const updatedUser = (await verifyGuestInFirestore(
+        user.uid,
+        user.email,
+        user.nama,
+        status
+      )) as GuestUser & { emailSent?: boolean; emailError?: string };
+
+      setGuests((prev) => prev.map((g) => (g.uid === user.uid ? updatedUser : g)));
+
+      if (status === 'verified') {
+        if (updatedUser.emailSent) {
+          setSuccessNotification(
+            `Sukses menyetujui akun tamu! Email pemberitahuan ACC telah dikirim langsung ke ${user.email}.`
+          );
+        } else {
+          setSuccessNotification(
+            `Akun tamu disetujui, namun email gagal dikirim (${updatedUser.emailError || 'cek SMTP Vercel'}).`
+          );
+        }
+      } else {
+        if (updatedUser.emailSent) {
+          setSuccessNotification(
+            `Permohonan ${user.email} ditolak & email pemberitahuan telah dikirim.`
+          );
+        } else {
+          setSuccessNotification(`Tamu dengan alamat email ${user.email} berhasil ditolak.`);
+        }
+      }
