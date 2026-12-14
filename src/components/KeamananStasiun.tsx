@@ -18,6 +18,7 @@ import {
   HardDrive,
   Save,
   ArrowUpRight,
+  Trash2,
 } from 'lucide-react';
 import { getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, User } from 'firebase/auth';
@@ -30,6 +31,9 @@ import {
   fetchAllEmailLogsFromFirestore,
   verifyGuestInFirestore,
   fetchKlimatologiRecordsOnce,
+  deleteGuestFromFirestore,
+  deleteEmailLogFromFirestore,
+  deleteAllEmailLogsFromFirestore,
 } from '../lib/firestoreService';
 
 // Pakai instance sekunder agar popup Drive OAuth tidak mengganggu sesi login Admin utama
@@ -96,6 +100,13 @@ export default function KeamananStasiun() {
   const [syncingSheets, setSyncingSheets] = useState(false);
   const [syncingDrive, setSyncingDrive] = useState(false);
   const [syncLogs, setSyncLogs] = useState<SyncLog[]>([]);
+  const [deleteTarget, setDeleteTarget] = useState<
+    | { kind: 'guest'; user: GuestUser }
+    | { kind: 'email-log'; log: EmailLog }
+    | { kind: 'all-email-logs' }
+    | null
+  >(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadKeamananData = async (silent = false) => {
     try {
@@ -413,6 +424,35 @@ export default function KeamananStasiun() {
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setError(null);
+    setSuccessNotification(null);
+    try {
+      if (deleteTarget.kind === 'guest') {
+        await deleteGuestFromFirestore(deleteTarget.user.uid);
+        setGuests((prev) => prev.filter((g) => g.uid !== deleteTarget.user.uid));
+        setSuccessNotification(
+          `Data tamu ${deleteTarget.user.nama} (${deleteTarget.user.email}) berhasil dihapus permanen.`
+        );
+      } else if (deleteTarget.kind === 'email-log') {
+        await deleteEmailLogFromFirestore(deleteTarget.log.id);
+        setEmailLogs((prev) => prev.filter((l) => l.id !== deleteTarget.log.id));
+        setSuccessNotification('Log notifikasi email berhasil dihapus.');
+      } else if (deleteTarget.kind === 'all-email-logs') {
+        await deleteAllEmailLogsFromFirestore();
+        setEmailLogs([]);
+        setSuccessNotification('Seluruh log notifikasi email berhasil dihapus.');
+      }
+      setDeleteTarget(null);
+    } catch (err) {
+      setError(extractReadableError(err, 'Gagal menghapus data dari Firestore.'));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const filteredGuests = guests.filter((g) => {
     const query = searchQuery.toLowerCase();
     const matchesSearch =
@@ -670,13 +710,13 @@ export default function KeamananStasiun() {
                     </div>
                   </div>
 
-                  <div className="mt-5 flex gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
+                  <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
                     {user.status === 'pending' ? (
                       <>
                         <button
                           type="button"
                           onClick={() => handleVerify(user, 'verified')}
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 transition active:scale-95 cursor-pointer shadow-xs"
+                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-3 transition active:scale-95 cursor-pointer shadow-xs"
                         >
                           <Check className="h-4 w-4" />
                           <span>Setujui (ACC Akun)</span>
@@ -684,14 +724,24 @@ export default function KeamananStasiun() {
                         <button
                           type="button"
                           onClick={() => handleVerify(user, 'rejected')}
-                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-950/20 hover:text-rose-600 text-xs font-semibold py-2 transition active:scale-95 cursor-pointer"
+                          className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-950/20 hover:text-rose-600 text-xs font-semibold py-2 px-3 transition active:scale-95 cursor-pointer"
                         >
                           <X className="h-4 w-4" />
                           <span>Tolak</span>
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget({ kind: 'guest', user })}
+                          title="Hapus Data Tamu"
+                          aria-label={`Hapus ${user.nama}`}
+                          className="flex items-center justify-center gap-1 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-rose-50/70 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/40 text-xs font-semibold py-2 px-3 transition active:scale-95 cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          <span>Hapus</span>
+                        </button>
                       </>
                     ) : (
-                      <div className="w-full flex items-center justify-between text-xs text-slate-500 font-medium">
+                      <div className="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 font-medium">
                         <span>
                           {user.status === 'verified' && user.verifiedAt ? (
                             <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-semibold">
@@ -706,15 +756,27 @@ export default function KeamananStasiun() {
                           )}
                         </span>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleVerify(user, user.status === 'verified' ? 'rejected' : 'verified')
-                          }
-                          className="rounded-lg border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 text-[10px] font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-800 dark:hover:bg-slate-800 transition cursor-pointer"
-                        >
-                          Ubah Keputusan
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleVerify(user, user.status === 'verified' ? 'rejected' : 'verified')
+                            }
+                            className="rounded-lg border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 text-[10px] font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-800 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            Ubah Keputusan
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget({ kind: 'guest', user })}
+                            title="Hapus Data Tamu"
+                            aria-label={`Hapus ${user.nama}`}
+                            className="flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-900/40 bg-rose-50/70 dark:bg-rose-950/20 px-2.5 py-1.5 text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Hapus</span>
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -914,12 +976,24 @@ export default function KeamananStasiun() {
         </div>
       ) : (
         <div className="space-y-4 leading-relaxed font-sans text-xs">
-          <div className="rounded-xl border border-amber-200/60 bg-amber-50/50 dark:bg-amber-950/10 dark:border-amber-900/20 p-4 font-medium text-amber-800 dark:text-amber-400 leading-normal flex items-start gap-2.5">
-            <MessageSquareWarning className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5 animate-pulse" />
-            <div>
-              <strong>Kotak Masuk Log Verifikasi:</strong> Mencatat seluruh aktivitas notifikasi registrasi tamu baru (ke Admin{' '}
-              <strong>{ADMIN_EMAIL}</strong>) dan keputusan persetujuan/penolakan akun tamu di Firestore.
+          <div className="rounded-xl border border-amber-200/60 bg-amber-50/50 dark:bg-amber-950/10 dark:border-amber-900/20 p-4 font-medium text-amber-800 dark:text-amber-400 leading-normal flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <MessageSquareWarning className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5 animate-pulse" />
+              <div>
+                <strong>Kotak Masuk Log Verifikasi:</strong> Mencatat seluruh aktivitas notifikasi registrasi tamu baru (ke Admin{' '}
+                <strong>{ADMIN_EMAIL}</strong>) dan keputusan persetujuan/penolakan akun tamu di Firestore.
+              </div>
             </div>
+            {emailLogs.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setDeleteTarget({ kind: 'all-email-logs' })}
+                className="flex items-center gap-1.5 self-end sm:self-center shrink-0 rounded-xl border border-rose-200 dark:border-rose-900/40 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer active:scale-95"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Hapus Semua Log</span>
+              </button>
+            )}
           </div>
 
           <div className="space-y-3">
@@ -949,14 +1023,91 @@ export default function KeamananStasiun() {
                   {log.body}
                 </div>
 
-                <div className="pt-3 flex justify-between items-center text-[10px] text-slate-500 font-sans">
+                <div className="pt-3 flex justify-between items-center gap-2 text-[10px] text-slate-500 font-sans">
                   <span>
                     Status Log Firestore: <strong className="text-emerald-500">TERCATAT</strong>
                   </span>
-                  <span className="hidden sm:inline">ID: {log.id}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="hidden sm:inline">ID: {log.id}</span>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget({ kind: 'email-log', log })}
+                      title="Hapus Log Email"
+                      className="flex items-center gap-1 rounded-lg border border-rose-900/50 bg-rose-950/30 px-2.5 py-1 text-[10px] font-bold text-rose-400 hover:bg-rose-950/60 transition cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div
+          id="keamanan-delete-confirm-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 pb-safe-bottom backdrop-blur-xs animate-in fade-in duration-200"
+        >
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-100 dark:border-slate-800 animate-in zoom-in-95 duration-150 text-slate-800 dark:text-slate-100">
+            <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400 mb-4">
+              <div className="rounded-full bg-rose-50 dark:bg-rose-950/30 p-2.5 border border-rose-100 dark:border-rose-900/40 animate-pulse">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <h4 className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                {deleteTarget.kind === 'guest'
+                  ? 'Konfirmasi Hapus Data Tamu'
+                  : deleteTarget.kind === 'email-log'
+                  ? 'Konfirmasi Hapus Log Email'
+                  : 'Hapus Seluruh Log Email'}
+              </h4>
+            </div>
+
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-6">
+              {deleteTarget.kind === 'guest' ? (
+                <>
+                  Apakah Anda yakin ingin menghapus data tamu{' '}
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {deleteTarget.user.nama}
+                  </strong>{' '}
+                  ({deleteTarget.user.email})? Tindakan ini bersifat permanen di database.
+                </>
+              ) : deleteTarget.kind === 'email-log' ? (
+                <>
+                  Apakah Anda yakin ingin menghapus log email ke{' '}
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {deleteTarget.log.to}
+                  </strong>
+                  ? Tindakan ini bersifat permanen.
+                </>
+              ) : (
+                <>
+                  Apakah Anda yakin ingin menghapus <strong className="text-rose-600">SEMUA</strong>{' '}
+                  log notifikasi email dari database? Tindakan ini tidak dapat dipulihkan.
+                </>
+              )}
+            </p>
+
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="flex-1 rounded-xl bg-rose-600 hover:bg-rose-700 py-2.5 text-xs font-bold text-white transition shadow-md cursor-pointer disabled:opacity-50"
+              >
+                {deleting ? 'Menghapus...' : 'Hapus'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -721,3 +721,48 @@ export async function verifyGuestInFirestore(
     emailError: emailResult.error,
   } as GuestUser & { emailSent?: boolean; emailError?: string };
 }
+
+export async function deleteGuestFromFirestore(guestUid: string): Promise<void> {
+  const auth = getFirebaseAuth();
+  if (!auth.currentUser?.uid) {
+    throw new Error('Autentikasi Admin diperlukan.');
+  }
+  const db = getFirebaseDb();
+  const path = `users/${guestUid}`;
+  try {
+    await deleteDoc(doc(db, 'users', guestUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function deleteEmailLogFromFirestore(logId: string): Promise<void> {
+  const auth = getFirebaseAuth();
+  if (!auth.currentUser?.uid) {
+    throw new Error('Autentikasi Admin diperlukan.');
+  }
+  const db = getFirebaseDb();
+  const path = `emailLogs/${logId}`;
+  try {
+    await deleteDoc(doc(db, 'emailLogs', logId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function deleteAllEmailLogsFromFirestore(): Promise<void> {
+  const auth = getFirebaseAuth();
+  if (!auth.currentUser?.uid) {
+    throw new Error('Autentikasi Admin diperlukan.');
+  }
+  const db = getFirebaseDb();
+  const path = 'emailLogs';
+  try {
+    const snapshot = await getDocs(query(collection(db, path), limit(200)));
+    const batch = writeBatch(db);
+    snapshot.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}

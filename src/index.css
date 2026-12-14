@@ -11,6 +11,7 @@
   :root {
     --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --footer-height: 96px;
     color-scheme: light;
   }
 
@@ -35,8 +36,26 @@
 }
 
 .h-shell-dvh {
-  height: calc(100vh - 4rem);
-  height: calc(100dvh - 4rem);
+  height: calc(100vh - 68px);
+  height: calc(100dvh - 68px);
+}
+
+.app-aligned-footer {
+  box-sizing: border-box;
+  margin-top: auto;
+  height: auto;
+  min-height: calc(var(--footer-height) + env(safe-area-inset-bottom, 0px));
+  flex-shrink: 0;
+  border-top-width: 1px;
+  border-top-style: solid;
+  padding-top: 12px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .app-aligned-footer {
+    height: calc(var(--footer-height) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .h-chat-dvh {

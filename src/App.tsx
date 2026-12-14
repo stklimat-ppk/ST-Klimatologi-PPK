@@ -296,12 +296,12 @@ export default function App() {
       {isMobileMenuOpen && (
         <div
           onClick={() => setIsMobileMenuOpen(false)}
-          className="fixed top-16 bottom-0 right-0 left-0 z-20 bg-slate-950/50 backdrop-blur-xs transition-all duration-300 cursor-pointer md:hidden animate-in fade-in"
+          className="fixed top-[68px] bottom-0 right-0 left-0 z-20 bg-slate-950/50 backdrop-blur-xs transition-all duration-300 cursor-pointer md:hidden animate-in fade-in"
           title="Tutup Menu"
         />
       )}
 
-      <div className="flex h-shell-dvh w-full overflow-hidden">
+      <div className="flex h-shell-dvh w-full items-stretch overflow-hidden">
         <Sidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -310,8 +310,8 @@ export default function App() {
           isAdmin={isAdmin}
         />
 
-        <main className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-950 p-4 md:p-6 lg:p-8 pb-safe-scroll flex flex-col justify-between">
-          <div className="flex-1">
+        <main className="flex-1 h-full overflow-y-auto bg-slate-50 dark:bg-slate-950 px-4 pt-4 md:px-6 md:pt-6 lg:px-8 lg:pt-8 pb-0 flex flex-col">
+          <div className="flex-1 pb-6 md:pb-8">
             {loading && records.length === 0 ? (
               <div className="flex h-full w-full flex-col items-center justify-center gap-3">
                 <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg animate-bounce">
@@ -351,14 +351,14 @@ export default function App() {
             )}
           </div>
 
-          <footer className="mt-12 pt-6 pb-safe-bottom border-t border-slate-200 dark:border-slate-800/80 text-center text-xs text-slate-500 dark:text-slate-400">
-            <div className="flex flex-col lg:flex-row items-center justify-center gap-1.5 lg:gap-2 font-medium">
-              <div className="flex flex-col lg:flex-row items-center gap-1 lg:gap-1.5 text-center">
+          <footer className="app-aligned-footer flex items-center justify-center border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 font-medium">
+              <div className="flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 text-center">
                 <span>© {new Date().getFullYear()} Stasiun Klimatologi Puslit Karet.</span>
                 <span>Hak Cipta Dilindungi Undang-Undang.</span>
               </div>
               <span className="hidden lg:inline text-slate-300 dark:text-slate-800">|</span>
-              <div className="flex items-center gap-1 text-center justify-center mt-1 lg:mt-0">
+              <div className="flex items-center gap-1 text-center justify-center">
                 Created by <span className="text-rose-500 animate-pulse">Arifin, S.P</span>
               </div>
             </div>
