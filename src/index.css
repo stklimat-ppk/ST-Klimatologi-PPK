@@ -99,3 +99,44 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+
+.mobile-fullscreen-btn {
+  display: none;
+  position: fixed;
+  right: 14px;
+  z-index: 45;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background-color: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.mobile-fullscreen-btn:active {
+  transform: scale(0.95);
+}
+
+.mobile-fullscreen-btn--app {
+  top: calc(78px + env(safe-area-inset-top, 0px));
+}
+
+.mobile-fullscreen-btn--login {
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: 68px;
+}
+
+@media (max-width: 767px) {
+  .mobile-fullscreen-btn {
+    display: flex;
+  }
+}

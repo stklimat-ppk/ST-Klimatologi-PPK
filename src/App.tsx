@@ -10,6 +10,7 @@ import UnduhData from './components/UnduhData';
 import Pengaturan from './components/Pengaturan';
 import KeamananStasiun from './components/KeamananStasiun';
 import LoginPage from './components/LoginPage';
+import MobileFullscreenButton from './components/MobileFullscreenButton';
 import { KlimatologiRecord, ActiveTab } from './types';
 import { getFirebaseAuth } from './lib/firebaseClient';
 import {
@@ -269,16 +270,20 @@ export default function App() {
 
   if (!userEmail) {
     return (
-      <LoginPage
-        onLoginSuccess={handleLoginSuccess}
-        isDarkMode={isDarkMode}
-        onDarkModeToggle={() => setIsDarkMode(!isDarkMode)}
-      />
+      <>
+        <LoginPage
+          onLoginSuccess={handleLoginSuccess}
+          isDarkMode={isDarkMode}
+          onDarkModeToggle={() => setIsDarkMode(!isDarkMode)}
+        />
+        <MobileFullscreenButton variant="login" />
+      </>
     );
   }
 
   return (
     <div className="flex min-h-dvh-safe w-full flex-col bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 antialiased">
+      <MobileFullscreenButton variant="app" />
       <Header
         isAdmin={isAdmin}
         userEmail={userEmail}
