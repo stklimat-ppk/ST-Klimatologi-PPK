@@ -1053,44 +1053,48 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
       )}
 
       {/* Date Range Filter & Download Control Bar */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs md:p-5 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          
-          {/* Left / Top: Date Filters & Search Button */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-              <Filter className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Rentang:</span>
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3">
+          {/* BAGIAN 1: Filter Rentang Tanggal */}
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-3">
+            <div className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200">
+              <Filter className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <span className="whitespace-nowrap">Rentang</span>
             </div>
 
-            {/* Dari Tanggal */}
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="grafik-start-date" className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Dari:
-              </label>
-              <div className="relative">
+            {/* Dari & Sampai Tanggal */}
+            <div className="grid w-full grid-cols-2 gap-[10px] md:flex md:w-auto md:flex-wrap md:items-center md:gap-3">
+              {/* Dari Tanggal */}
+              <div className="flex min-w-0 flex-col gap-1 md:flex-row md:items-center md:gap-1.5">
+                <label
+                  htmlFor="grafik-start-date"
+                  className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap md:text-[13px]"
+                >
+                  Dari
+                </label>
                 <input
                   id="grafik-start-date"
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-1 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-800"
+                  className="box-border h-[44px] min-h-[44px] w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 text-[13px] font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-1 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-800 md:w-auto"
                 />
               </div>
-            </div>
 
-            {/* Sampai Tanggal */}
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="grafik-end-date" className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Sampai:
-              </label>
-              <div className="relative">
+              {/* Sampai Tanggal */}
+              <div className="flex min-w-0 flex-col gap-1 md:flex-row md:items-center md:gap-1.5">
+                <label
+                  htmlFor="grafik-end-date"
+                  className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap md:text-[13px]"
+                >
+                  Sampai
+                </label>
                 <input
                   id="grafik-end-date"
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-1 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-800"
+                  className="box-border h-[44px] min-h-[44px] w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 text-[13px] font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-1 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:focus:bg-slate-800 md:w-auto"
                 />
               </div>
             </div>
@@ -1098,10 +1102,11 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
             {/* Tombol Cari Data */}
             <button
               id="btn-cari-data-grafik"
+              type="button"
               onClick={handleSearch}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95"
+              className="flex h-[44px] min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3.5 text-[13px] font-bold text-white shadow-xs transition hover:bg-emerald-700 active:scale-95 cursor-pointer md:inline-flex md:w-auto"
             >
-              <Search className="h-3.5 w-3.5" />
+              <Search className="h-4 w-4 shrink-0" />
               <span>Cari data</span>
             </button>
 
@@ -1109,97 +1114,106 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
             {(appliedStartDate || appliedEndDate || startDate || endDate) && (
               <button
                 id="btn-reset-data-grafik"
+                type="button"
                 onClick={handleReset}
                 title="Reset Rentang Tanggal"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-800 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                className="flex h-[44px] min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-3 text-[13px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-800 active:scale-95 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 md:inline-flex md:w-auto"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset
+                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                <span>Reset</span>
               </button>
             )}
 
             {/* Quick Presets */}
-            <div className="hidden sm:flex items-center gap-1 pl-1 text-[11px] text-slate-400 dark:text-slate-500">
+            <div className="hidden md:flex items-center gap-1 pl-1 text-[11px] text-slate-400 dark:text-slate-500">
               <span>Preset:</span>
-              <button 
-                onClick={() => handleQuickPreset('30days')} 
-                className="rounded px-1.5 py-0.5 font-medium hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-300 transition"
+              <button
+                type="button"
+                onClick={() => handleQuickPreset('30days')}
+                className="rounded px-1.5 py-0.5 font-medium hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-300 transition whitespace-nowrap cursor-pointer"
               >
                 30 Hari
               </button>
               <span>•</span>
-              <button 
-                onClick={() => handleQuickPreset('thisMonth')} 
-                className="rounded px-1.5 py-0.5 font-medium hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-300 transition"
+              <button
+                type="button"
+                onClick={() => handleQuickPreset('thisMonth')}
+                className="rounded px-1.5 py-0.5 font-medium hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-300 transition whitespace-nowrap cursor-pointer"
               >
                 Bulan Ini
               </button>
             </div>
           </div>
 
-          {/* Right / Next: Tombol Unduh Data (Urutan: PNG, SVG, CSV) */}
-          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 xl:border-t-0 xl:pt-0 dark:border-slate-800">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 mr-1 flex items-center gap-1.5">
-              <Download className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              Unduh data:
+          {/* BAGIAN 2: Unduh Data (PNG, SVG, CSV, Hasil Unduh Grafik) */}
+          <div className="flex flex-col gap-3 border-t border-slate-100 pt-3.5 dark:border-slate-800 md:flex-row md:flex-wrap md:items-center md:gap-3 md:border-t-0 md:pt-0">
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-slate-700 dark:text-slate-200">
+              <Download className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <span>Unduh data</span>
             </span>
 
-            {/* 1. Unduh PNG */}
-            <button
-              id="btn-unduh-png-grafik"
-              onClick={handleDownloadPNG}
-              disabled={isExporting !== null}
-              title="Unduh visual grafik saat ini dalam format gambar PNG resolusi tinggi"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-800 disabled:opacity-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
-            >
-              {isExporting === 'png' ? (
-                <Loader2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 animate-spin" />
-              ) : (
-                <ImageIcon className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-              )}
-              <span>{isExporting === 'png' ? 'Memproses...' : 'PNG'}</span>
-            </button>
+            <div className="grid w-full grid-cols-3 gap-2 md:flex md:w-auto md:flex-wrap md:items-center md:gap-3">
+              {/* 1. Unduh PNG */}
+              <button
+                id="btn-unduh-png-grafik"
+                type="button"
+                onClick={handleDownloadPNG}
+                disabled={isExporting !== null}
+                title="Unduh visual grafik saat ini dalam format gambar PNG resolusi tinggi"
+                className="inline-flex h-[44px] min-h-[44px] min-w-0 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-700 shadow-xs transition hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-800 disabled:opacity-50 active:scale-95 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300 md:w-auto md:px-3"
+              >
+                {isExporting === 'png' ? (
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400 animate-spin" />
+                ) : (
+                  <ImageIcon className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+                )}
+                <span>{isExporting === 'png' ? 'Memproses...' : 'PNG'}</span>
+              </button>
 
-            {/* 2. Unduh SVG */}
-            <button
-              id="btn-unduh-svg-grafik"
-              onClick={handleDownloadSVG}
-              disabled={isExporting !== null}
-              title="Unduh grafik dalam format vektor SVG"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-amber-400 hover:bg-amber-50/50 hover:text-amber-800 disabled:opacity-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-amber-500 dark:hover:bg-amber-950/40 dark:hover:text-amber-300"
-            >
-              {isExporting === 'svg' ? (
-                <Loader2 className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 animate-spin" />
-              ) : (
-                <Code2 className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-              )}
-              <span>{isExporting === 'svg' ? 'Memproses...' : 'SVG'}</span>
-            </button>
+              {/* 2. Unduh SVG */}
+              <button
+                id="btn-unduh-svg-grafik"
+                type="button"
+                onClick={handleDownloadSVG}
+                disabled={isExporting !== null}
+                title="Unduh grafik dalam format vektor SVG"
+                className="inline-flex h-[44px] min-h-[44px] min-w-0 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-700 shadow-xs transition hover:border-amber-400 hover:bg-amber-50/50 hover:text-amber-800 disabled:opacity-50 active:scale-95 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-amber-500 dark:hover:bg-amber-950/40 dark:hover:text-amber-300 md:w-auto md:px-3"
+              >
+                {isExporting === 'svg' ? (
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400 animate-spin" />
+                ) : (
+                  <Code2 className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                )}
+                <span>{isExporting === 'svg' ? 'Memproses...' : 'SVG'}</span>
+              </button>
 
-            {/* 3. Unduh CSV */}
-            <button
-              id="btn-unduh-csv-grafik"
-              onClick={handleDownloadCSV}
-              title={`Unduh data CSV khusus parameter ${menuItems.find(m => m.id === activeParam)?.name || activeParam} (${filteredRecords.length} baris)`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-emerald-400 hover:bg-emerald-50/50 hover:text-emerald-800 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>CSV</span>
-            </button>
+              {/* 3. Unduh CSV */}
+              <button
+                id="btn-unduh-csv-grafik"
+                type="button"
+                onClick={handleDownloadCSV}
+                title={`Unduh data CSV khusus parameter ${menuItems.find(m => m.id === activeParam)?.name || activeParam} (${filteredRecords.length} baris)`}
+                className="inline-flex h-[44px] min-h-[44px] min-w-0 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-700 shadow-xs transition hover:border-emerald-400 hover:bg-emerald-50/50 hover:text-emerald-800 active:scale-95 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300 md:w-auto md:px-3"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>CSV</span>
+              </button>
 
-            {/* Tombol Hasil Unduh Grafik (Pratinjau) */}
-            <button
-              id="btn-lihat-hasil-unduh"
-              onClick={handleOpenHasilUnduh}
-              title="Buka pratinjau hasil unduh grafik (PNG, SVG, atau CSV)"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 shadow-xs transition hover:bg-emerald-100 hover:border-emerald-400 active:scale-95 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
-            >
-              <Eye className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Hasil Unduh Grafik</span>
-              {exportModal.previewUrl && (
-                <span className="flex h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-200"></span>
-              )}
-            </button>
+              {/* Tombol Hasil Unduh Grafik (Pratinjau) */}
+              <button
+                id="btn-lihat-hasil-unduh"
+                type="button"
+                onClick={handleOpenHasilUnduh}
+                title="Buka pratinjau hasil unduh grafik (PNG, SVG, atau CSV)"
+                className="col-span-full inline-flex h-[44px] min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-[13px] font-semibold text-emerald-800 shadow-xs transition hover:bg-emerald-100 hover:border-emerald-400 active:scale-95 cursor-pointer dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60 md:col-span-1 md:w-auto"
+              >
+                <Eye className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>Hasil Unduh Grafik</span>
+                {exportModal.previewUrl && (
+                  <span className="flex h-2 w-2 shrink-0 rounded-full bg-emerald-500 ring-2 ring-emerald-200"></span>
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
