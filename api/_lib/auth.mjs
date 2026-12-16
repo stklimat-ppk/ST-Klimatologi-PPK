@@ -61,7 +61,15 @@ export async function assertCanReadKlimatologi(idToken) {
     process.env.FIRESTORE_DATABASE_ID || "ai-studio-d59b0db5-5b8b-4fe3-98a8-a271b5213de5"
   ).trim();
 
-  await verifyFirebaseIdToken(idToken, projectId);
+  const decoded = await verifyFirebaseIdToken(idToken, projectId);
+
+  // Admin: email terverifikasi yang sama dengan aturan di firestore.rules.
+  const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "stklimat.ppk@gmail.com").trim().toLowerCase();
+  if (decoded.emailVerified && decoded.email === ADMIN_EMAIL) {
+    return;
+  }
+
+  // Selain admin: biarkan Firestore memutuskan lewat aturannya (tamu berstatus verified).
 
   const url =
     `https://firestore.googleapis.com/v1/projects/${projectId}` +
