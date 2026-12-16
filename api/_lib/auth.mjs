@@ -68,6 +68,15 @@ export async function assertCanReadKlimatologi(idToken) {
     `/databases/${databaseId}/documents/klimatologi?pageSize=1`;
   const r = await fetch(url, { headers: { Authorization: `Bearer ${idToken}` } });
   if (!r.ok) {
-    throw new Error("Akun Anda belum diizinkan membaca data klimatologi.");
+    let detail = "";
+    try {
+      const b = await r.json();
+      detail = b?.error?.message || b?.error?.status || "";
+    } catch {
+      /* abaikan */
+    }
+    throw new Error(
+      `Akun Anda belum diizinkan membaca data klimatologi (Firestore HTTP ${r.status}${detail ? ": " + detail : ""}).`
+    );
   }
 }
