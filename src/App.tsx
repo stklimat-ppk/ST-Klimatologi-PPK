@@ -41,6 +41,7 @@ function extractReadableError(err: unknown, fallback: string): string {
 export default function App() {
   const [records, setRecords] = useState<KlimatologiRecord[]>([]);
   const [archiveRecords, setArchiveRecords] = useState<KlimatologiRecord[]>([]);
+  const [archiveStatus, setArchiveStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const allRecords = useMemo(() => mergeRecords(records, archiveRecords), [records, archiveRecords]);
   const [activeTab, setActiveTab] = useState<ActiveTab>('beranda');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -95,6 +96,7 @@ export default function App() {
         setUserName(null);
         setRecords([]);
         setArchiveRecords([]);
+        setArchiveStatus(null);
         setLoading(false);
         setAuthChecking(false);
         return;
@@ -116,8 +118,18 @@ export default function App() {
           fbUser
             .getIdToken()
             .then((tok) => fetchDriveArchive(tok))
-            .then((arc) => setArchiveRecords(arc.records))
-            .catch((e) => console.warn('Arsip Google Drive tidak dimuat:', e));
+            .then((arc) => {
+              setArchiveRecords(arc.records);
+              const w = arc.warnings?.length ? ` ${arc.warnings.length} peringatan: ${arc.warnings.slice(0, 2).join(' | ')}` : '';
+              setArchiveStatus({
+                ok: arc.records.length > 0,
+                text: `Arsip Google Drive: ${arc.records.length} hari dari ${arc.fileCount} file.${w}`,
+              });
+            })
+            .catch((e) => {
+              console.warn('Arsip Google Drive tidak dimuat:', e);
+              setArchiveStatus({ ok: false, text: `Arsip Google Drive gagal dimuat: ${e?.message || e}` });
+            });
 
           setLoading(true);
           unsubscribeRecords = subscribeKlimatologiRecords(
@@ -327,6 +339,17 @@ export default function App() {
 
         <main className="flex-1 h-full overflow-y-auto bg-slate-50 dark:bg-slate-950 px-4 pt-4 md:px-6 md:pt-6 lg:px-8 lg:pt-8 pb-0 flex flex-col">
           <div className="flex-1 pb-6 md:pb-8">
+            {archiveStatus && (activeTab === 'grafik' || activeTab === 'unduh' || activeTab === 'pengaturan') && (
+              <div
+                className={`mb-3 rounded-xl border px-3 py-2 text-[11px] leading-relaxed ${
+                  archiveStatus.ok
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-300'
+                    : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300'
+                }`}
+              >
+                {archiveStatus.text}
+              </div>
+            )}
             {loading && records.length === 0 ? (
               <div className="flex h-full w-full flex-col items-center justify-center gap-3">
                 <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg animate-bounce">
