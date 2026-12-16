@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
@@ -13,6 +13,7 @@ import LoginPage from './components/LoginPage';
 import MobileFullscreenButton from './components/MobileFullscreenButton';
 import { KlimatologiRecord, ActiveTab } from './types';
 import { getFirebaseAuth } from './lib/firebaseClient';
+import { fetchDriveArchive, mergeRecords } from './lib/driveArchive';
 import {
   resolveAuthenticatedSession,
   subscribeKlimatologiRecords,
@@ -39,6 +40,8 @@ function extractReadableError(err: unknown, fallback: string): string {
 
 export default function App() {
   const [records, setRecords] = useState<KlimatologiRecord[]>([]);
+  const [archiveRecords, setArchiveRecords] = useState<KlimatologiRecord[]>([]);
+  const allRecords = useMemo(() => mergeRecords(records, archiveRecords), [records, archiveRecords]);
   const [activeTab, setActiveTab] = useState<ActiveTab>('beranda');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
@@ -91,6 +94,7 @@ export default function App() {
         setIsAdmin(false);
         setUserName(null);
         setRecords([]);
+        setArchiveRecords([]);
         setLoading(false);
         setAuthChecking(false);
         return;
@@ -108,6 +112,12 @@ export default function App() {
           if (isFreshLogin && session.isAdmin) {
             setActiveTab('keamanan');
           }
+
+          fbUser
+            .getIdToken()
+            .then((tok) => fetchDriveArchive(tok))
+            .then((arc) => setArchiveRecords(arc.records))
+            .catch((e) => console.warn('Arsip Google Drive tidak dimuat:', e));
 
           setLoading(true);
           unsubscribeRecords = subscribeKlimatologiRecords(
@@ -240,13 +250,13 @@ export default function App() {
           />
         );
       case 'grafik':
-        return <Grafik records={records} />;
+        return <Grafik records={allRecords} />;
       case 'asisten':
-        return <Asisten records={records} />;
+        return <Asisten records={allRecords} />;
       case 'unduh':
-        return <UnduhData records={records} />;
+        return <UnduhData records={allRecords} />;
       case 'pengaturan':
-        return <Pengaturan isAdmin={isAdmin} recordsCount={records.length} />;
+        return <Pengaturan isAdmin={isAdmin} recordsCount={allRecords.length} />;
       case 'keamanan':
         return isAdmin ? <KeamananStasiun /> : null;
       default:

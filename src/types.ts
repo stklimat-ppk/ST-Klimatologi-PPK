@@ -26,6 +26,7 @@ export interface KlimatologiRecord {
   kelembabanSiang?: number | string | null;
   kelembabanSore?: number | string | null;
   catatan?: string; // notes/comments on the observation
+  sumber?: 'drive'; // data arsip dari Google Drive (hanya-baca)
 }
 
 export type ActiveTab = 'beranda' | 'grafik' | 'asisten' | 'unduh' | 'pengaturan' | 'keamanan';
