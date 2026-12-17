@@ -345,7 +345,7 @@ export default function App() {
 
         <main className="flex-1 h-full overflow-y-auto bg-slate-50 dark:bg-slate-950 px-4 pt-4 md:px-6 md:pt-6 lg:px-8 lg:pt-8 pb-0 flex flex-col">
           <div className="flex-1 pb-6 md:pb-8">
-            {archiveStatus && (activeTab === 'grafik' || activeTab === 'unduh' || activeTab === 'pengaturan') && (
+            {isAdmin && archiveStatus && (activeTab === 'grafik' || activeTab === 'unduh' || activeTab === 'pengaturan') && (
               <div
                 className={`mb-3 rounded-xl border px-3 py-2 text-[11px] leading-relaxed ${
                   archiveStatus.ok
