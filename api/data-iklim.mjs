@@ -551,4 +551,91 @@ async function loadArchive() {
   const CONCURRENCY = 5;
   let next = 0;
   async function worker() {
- 
+    while (next < files.length) {
+      const i = next++;
+      results[i] = await readFile(drive, sheets, files[i], warnings);
+    }
+  }
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+
+  const byDate = new Map();
+  const folderCount = {};
+  files.forEach((f, i) => {
+    const recs = results[i] || [];
+    folderCount[f.path] = (folderCount[f.path] || 0) + recs.length;
+    const prio = filePriority(f);
+    for (const rec of recs) {
+      const cand = { rec, prio };
+      const cur = byDate.get(rec.tanggal);
+      if (!cur || isBetter(cand, cur)) byDate.set(rec.tanggal, cand);
+    }
+  });
+
+  // Folder yang tidak menghasilkan satu pun data (termasuk subfoldernya)
+  const foldersWithoutData = acc.folders
+    .filter((p) => {
+      let total = 0;
+      for (const [k, v] of Object.entries(folderCount)) {
+        if (k === p || k.startsWith(p + "/")) total += v;
+      }
+      return total === 0;
+    })
+    .sort();
+
+  const records = [...byDate.values()].map((x) => x.rec).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  const perYear = {};
+  for (const r of records) perYear[r.tanggal.slice(0, 4)] = (perYear[r.tanggal.slice(0, 4)] || 0) + 1;
+
+  if (foldersWithoutData.length) {
+    warnings.unshift(`Folder tanpa data terbaca: ${foldersWithoutData.join(", ")}`);
+  }
+  const trimmed =
+    warnings.length > MAX_WARNINGS
+      ? [...warnings.slice(0, MAX_WARNINGS), `...dan ${warnings.length - MAX_WARNINGS} peringatan lainnya`]
+      : warnings;
+
+  return {
+    records,
+    fileCount: files.length,
+    perYear,
+    foldersWithoutData,
+    warnings: trimmed,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export default async function handler(req, res) {
+  try {
+    if (req.method !== "GET") {
+      res.status(405).json({ error: "Method not allowed" });
+      return;
+    }
+
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      res.status(401).json({ error: "Autentikasi diperlukan." });
+      return;
+    }
+    try {
+      await assertCanReadKlimatologi(authHeader.slice(7).trim());
+    } catch (e) {
+      res.status(403).json({ error: e?.message || "Akses ditolak." });
+      return;
+    }
+
+    const refresh = req.query?.refresh === "1";
+    if (!refresh && memo.payload && Date.now() - memo.at < TTL_MS) {
+      res.setHeader("Cache-Control", "private, max-age=300");
+      res.status(200).json(memo.payload);
+      return;
+    }
+
+    const payload = await loadArchive();
+    memo = { at: Date.now(), payload };
+    res.setHeader("Cache-Control", "private, max-age=300");
+    res.status(200).json(payload);
+  } catch (err) {
+    console.error("data-iklim error:", err);
+    res.status(500).json({ error: err?.message || "Gagal membaca data dari Google Drive." });
+  }
+}
