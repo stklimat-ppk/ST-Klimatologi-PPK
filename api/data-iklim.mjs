@@ -409,6 +409,14 @@ function cellVal(v) {
   return v;
 }
 
+// File .xlsx dibaca satu per satu agar memori fungsi Vercel tidak habis.
+let xlsxQueue = Promise.resolve();
+function runXlsx(fn) {
+  const p = xlsxQueue.then(fn, fn);
+  xlsxQueue = p.catch(() => {});
+  return p;
+}
+
 async function readXlsx(drive, file, warnings) {
   let ExcelJS;
   try {
@@ -422,7 +430,7 @@ async function readXlsx(drive, file, warnings) {
     { fileId: file.id, alt: "media", supportsAllDrives: true },
     { responseType: "arraybuffer" }
   );
-  const wb = new ExcelJS.Workbook();
+  let wb = new ExcelJS.Workbook();
   await wb.xlsx.load(Buffer.from(res.data));
   const out = [];
   wb.eachSheet((ws) => {
@@ -436,6 +444,7 @@ async function readXlsx(drive, file, warnings) {
     for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = [];
     out.push(...tableToRecords(rows, warnings, `${file.name} / ${ws.name}`));
   });
+  wb = null;
   return out;
 }
 
@@ -501,7 +510,7 @@ async function readFile(drive, sheets, file0, warnings) {
       return tableToRecords(parseCsv(String(res.data)), warnings, file.name);
     }
     if (file.mimeType === XLSX_MIME || /\.xls[xm]$/i.test(file.name)) {
-      return await readXlsx(drive, file, warnings);
+      return await runXlsx(() => readXlsx(drive, file, warnings));
     }
     if (file.mimeType === "application/vnd.ms-excel" || /\.xls$/i.test(file.name)) {
       warnings.push(`${file.name}: format .xls lama tidak didukung, simpan ulang sebagai .xlsx atau Google Sheets.`);
@@ -542,12 +551,4 @@ async function loadArchive() {
   const CONCURRENCY = 5;
   let next = 0;
   async function worker() {
-    while (next < files.length) {
-      const i = next++;
-      results[i] = await readFile(drive, sheets, files[i], warnings);
-    }
-  }
-  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-
-  const byDate = new Map();
-  const fo
+ 
