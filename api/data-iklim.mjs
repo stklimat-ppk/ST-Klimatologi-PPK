@@ -137,7 +137,7 @@ const MONTHS = {
   feb: 2, februari: 2, february: 2, pebruari: 2,
   mar: 3, maret: 3, march: 3,
   apr: 4, april: 4,
-  mei: 5, may: 5,
+  mei: 5, mey: 5, may: 5,
   jun: 6, juni: 6, june: 6,
   jul: 7, juli: 7, july: 7,
   agu: 8, agt: 8, agus: 8, agustus: 8, aug: 8, august: 8,
@@ -211,7 +211,7 @@ function toDateString(v, meta) {
     const mon = MONTHS[m[2].toLowerCase()];
     if (mon) {
       let y = Number(m[3]);
-      if (m[3].length === 2) y += 2000;
+      if (m[3].length === 2) y += y < 50 ? 2000 : 1900; // "91" = 1991, "17" = 2017
       return validYmd(y, mon, m[1]);
     }
   }
@@ -247,7 +247,7 @@ function classify(parts) {
   return null;
 }
 
-const SUMMARY_LABEL = /^(jumlah|jml|total|sum|ratarata|rerata|rata|avg|average|maks|max|maksimum|min|minimum)/;
+const SUMMARY_LABEL = /^(jumlah|jml|total|sum|ratarata|rerata|rata|avg|average|maks|max|maksimum|min|minimum|ket|keterangan|catatan|note|notes)/;
 
 function readMeta(rows, upTo) {
   const meta = { month: 0, year: 0 };
