@@ -47,6 +47,7 @@ async function verifyFirebaseIdToken(idToken, projectId) {
   }
 
   return {
+    uid: typeof payload.user_id === "string" ? payload.user_id : typeof payload.sub === "string" ? payload.sub : "",
     email: typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "",
     emailVerified: payload.email_verified === true,
   };
@@ -54,8 +55,8 @@ async function verifyFirebaseIdToken(idToken, projectId) {
 
 /**
  * Pastikan pengguna boleh membaca data klimatologi.
- * Token login pengguna diteruskan ke Firestore, sehingga aturan di firestore.rules
- * (admin atau tamu terverifikasi) yang memutuskan. Pengguna "pending" akan ditolak.
+ * Admin: dicocokkan lewat email terverifikasi. Tamu: status users/{uid} dibaca dengan
+ * kredensial service account; hanya status "verified" yang diizinkan.
  */
 async function assertCanReadKlimatologi(idToken) {
   const projectId = (process.env.FIREBASE_PROJECT_ID || "knotted-incentive-t6ppv").trim();
@@ -71,25 +72,51 @@ async function assertCanReadKlimatologi(idToken) {
     return;
   }
 
-  // Selain admin: biarkan Firestore memutuskan lewat aturannya (tamu berstatus verified).
-
+  // Tamu: sama seperti isVerifiedGuest() di firestore.rules, yaitu email terverifikasi
+  // dan dokumen users/{uid}.status == "verified".
+  if (!decoded.emailVerified || !decoded.uid) {
+    throw new Error("Email akun Anda belum terverifikasi.");
+  }
   const url =
     `https://firestore.googleapis.com/v1/projects/${projectId}` +
-    `/databases/${databaseId}/documents/klimatologi?pageSize=1`;
-  const r = await fetch(url, { headers: { Authorization: `Bearer ${idToken}` } });
-  if (!r.ok) {
-    let detail = "";
+    `/databases/${databaseId}/documents/users/${encodeURIComponent(decoded.uid)}`;
+  const readDoc = async (bearer) => {
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${bearer}` } });
+    return { status: r.status, doc: r.ok ? await r.json() : null };
+  };
+
+  // 1) Token tamu sendiri: aturan Firestore mengizinkan pemilik membaca dokumennya (tanpa IAM).
+  let res = await readDoc(idToken);
+  let saInfo = "tidak dicoba";
+
+  // 2) Cadangan: service account (hanya berhasil bila diberi peran Cloud Datastore Viewer).
+  if (!res.doc && res.status !== 404) {
     try {
-      const b = await r.json();
-      detail = b?.error?.message || b?.error?.status || "";
-    } catch {
-      /* abaikan */
+      const client = await getAuth().getClient();
+      const saToken = (await client.getAccessToken())?.token;
+      if (saToken) {
+        const r2 = await readDoc(saToken);
+        saInfo = `HTTP ${r2.status}`;
+        if (r2.doc || r2.status === 404) res = r2;
+      }
+    } catch (e) {
+      saInfo = `gagal (${e?.message || e})`;
     }
+  }
+
+  if (res.status === 404) {
+    throw new Error("Akun Anda belum terdaftar sebagai tamu.");
+  }
+  if (!res.doc) {
     throw new Error(
-      `Akun Anda belum diizinkan membaca data klimatologi (Firestore HTTP ${r.status}${detail ? ": " + detail : ""}).`
+      `Pemeriksaan akun tamu ditolak Firestore (token pengguna: HTTP ${res.status}; service account: ${saInfo}).`
     );
   }
+  if (res.doc?.fields?.status?.stringValue !== "verified") {
+    throw new Error("Akun tamu Anda belum diverifikasi admin.");
+  }
 }
+
 // ===== Pembaca arsip Google Drive =====
 
 const ROOT_FOLDER_ID = (
@@ -136,6 +163,7 @@ function getAuth() {
     scopes: [
       "https://www.googleapis.com/auth/drive.readonly",
       "https://www.googleapis.com/auth/spreadsheets.readonly",
+      "https://www.googleapis.com/auth/datastore",
     ],
   });
 }
@@ -522,83 +550,4 @@ async function loadArchive() {
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
   const byDate = new Map();
-  const folderCount = {};
-  files.forEach((f, i) => {
-    const recs = results[i] || [];
-    folderCount[f.path] = (folderCount[f.path] || 0) + recs.length;
-    const prio = filePriority(f);
-    for (const rec of recs) {
-      const cand = { rec, prio };
-      const cur = byDate.get(rec.tanggal);
-      if (!cur || isBetter(cand, cur)) byDate.set(rec.tanggal, cand);
-    }
-  });
-
-  // Folder yang tidak menghasilkan satu pun data (termasuk subfoldernya)
-  const foldersWithoutData = acc.folders
-    .filter((p) => {
-      let total = 0;
-      for (const [k, v] of Object.entries(folderCount)) {
-        if (k === p || k.startsWith(p + "/")) total += v;
-      }
-      return total === 0;
-    })
-    .sort();
-
-  const records = [...byDate.values()].map((x) => x.rec).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-  const perYear = {};
-  for (const r of records) perYear[r.tanggal.slice(0, 4)] = (perYear[r.tanggal.slice(0, 4)] || 0) + 1;
-
-  if (foldersWithoutData.length) {
-    warnings.unshift(`Folder tanpa data terbaca: ${foldersWithoutData.join(", ")}`);
-  }
-  const trimmed =
-    warnings.length > MAX_WARNINGS
-      ? [...warnings.slice(0, MAX_WARNINGS), `...dan ${warnings.length - MAX_WARNINGS} peringatan lainnya`]
-      : warnings;
-
-  return {
-    records,
-    fileCount: files.length,
-    perYear,
-    foldersWithoutData,
-    warnings: trimmed,
-    updatedAt: new Date().toISOString(),
-  };
-}
-
-export default async function handler(req, res) {
-  try {
-    if (req.method !== "GET") {
-      res.status(405).json({ error: "Method not allowed" });
-      return;
-    }
-
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      res.status(401).json({ error: "Autentikasi diperlukan." });
-      return;
-    }
-    try {
-      await assertCanReadKlimatologi(authHeader.slice(7).trim());
-    } catch (e) {
-      res.status(403).json({ error: e?.message || "Akses ditolak." });
-      return;
-    }
-
-    const refresh = req.query?.refresh === "1";
-    if (!refresh && memo.payload && Date.now() - memo.at < TTL_MS) {
-      res.setHeader("Cache-Control", "private, max-age=300");
-      res.status(200).json(memo.payload);
-      return;
-    }
-
-    const payload = await loadArchive();
-    memo = { at: Date.now(), payload };
-    res.setHeader("Cache-Control", "private, max-age=300");
-    res.status(200).json(payload);
-  } catch (err) {
-    console.error("data-iklim error:", err);
-    res.status(500).json({ error: err?.message || "Gagal membaca data dari Google Drive." });
-  }
-}
+  const fo
