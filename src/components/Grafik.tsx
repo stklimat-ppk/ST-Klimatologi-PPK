@@ -148,6 +148,47 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
     }));
   }, [filteredRecords]);
 
+  // Rentang panjang (ribuan hari) membuat grafik berat di HP. Di atas ambang ini data
+  // diringkas per bulan: rata-rata, kecuali hujan & evaporasi yang dijumlahkan.
+  // Kartu statistik tetap memakai chartData (data harian penuh).
+  const DAILY_MAX_POINTS = 400;
+  const { plotData, aggregated } = useMemo(() => {
+    if (chartData.length <= DAILY_MAX_POINTS) {
+      return { plotData: chartData, aggregated: false };
+    }
+    const SUM_KEYS = ['curahHujan', 'evaporasi'];
+    const AVG_KEYS = ['suhuMax', 'suhuMin', 'suhuRerata', 'kelembaban', 'kecepatanAngin', 'lamaPenyinaran'];
+    const buckets = new Map<string, Record<string, { sum: number; n: number }>>();
+    for (const d of chartData) {
+      const ym = (d.tanggal || '').slice(0, 7);
+      if (!ym) continue;
+      let b = buckets.get(ym);
+      if (!b) {
+        b = {};
+        buckets.set(ym, b);
+      }
+      for (const k of [...SUM_KEYS, ...AVG_KEYS]) {
+        const v = (d as any)[k];
+        if (typeof v === 'number' && !isNaN(v)) {
+          const c = b[k] || (b[k] = { sum: 0, n: 0 });
+          c.sum += v;
+          c.n += 1;
+        }
+      }
+    }
+    const rows = [...buckets.keys()].sort().map((ym) => {
+      const b = buckets.get(ym)!;
+      const row: any = { tanggal: ym };
+      for (const k of SUM_KEYS) row[k] = b[k] ? Math.round(b[k].sum * 10) / 10 : null;
+      for (const k of AVG_KEYS) row[k] = b[k] ? Math.round((b[k].sum / b[k].n) * 10) / 10 : null;
+      return row;
+    });
+    return { plotData: rows as unknown as typeof chartData, aggregated: true };
+  }, [chartData]);
+  // Titik dan animasi hanya untuk grafik dengan sedikit titik.
+  const showDots = plotData.length <= 90;
+  const animate = plotData.length <= 90;
+
   // Handle Search click
   const handleSearch = () => {
     setFilterError(null);
@@ -806,6 +847,20 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
   }, [chartData, activeParam, selectedExportParam]);
 
   const renderChart = (paramToRender: BaseGrafikParam = activeParam === 'hasilUnduh' ? selectedExportParam : activeParam) => {
+    const inner = renderChartInner(paramToRender);
+    if (!aggregated || chartData.length === 0) return inner;
+    return (
+      <div>
+        <p className="px-2 pt-2 text-[11px] font-medium text-amber-700">
+          Rentang {chartData.length.toLocaleString('id-ID')} hari ditampilkan sebagai rata-rata bulanan agar ringan
+          (hujan &amp; evaporasi: total per bulan). Persempit rentang hingga {DAILY_MAX_POINTS} hari untuk melihat data harian.
+        </p>
+        {inner}
+      </div>
+    );
+  };
+
+  const renderChartInner = (paramToRender: BaseGrafikParam) => {
     if (chartData.length === 0) {
       return (
         <div className="flex h-80 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center">
@@ -830,9 +885,9 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
         return (
           <div className="h-96 w-full bg-white p-2">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
+              <LineChart data={plotData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="tanggal" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                <XAxis dataKey="tanggal" stroke="#94a3b8" fontSize={11} tickLine={false} minTickGap={30} />
                 <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} unit="°C" domain={['auto', 'auto']} />
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)' }}
@@ -845,9 +900,10 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
                   name="Suhu Max" 
                   stroke="#ef4444" 
                   strokeWidth={2.5} 
-                  dot={{ r: 3 }} 
+                  dot={showDots ? { r: 3 } : false} 
                   activeDot={{ r: 6 }} 
                   connectNulls
+                  isAnimationActive={animate}
                 />
                 <Line 
                   type="monotone" 
@@ -855,9 +911,10 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
                   name="Suhu Min" 
                   stroke="#3b82f6" 
                   strokeWidth={2.5} 
-                  dot={{ r: 3 }} 
+                  dot={showDots ? { r: 3 } : false} 
                   activeDot={{ r: 6 }} 
                   connectNulls
+                  isAnimationActive={animate}
                 />
                 <Line 
                   type="monotone" 
@@ -865,9 +922,10 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
                   name="Rerata Suhu" 
                   stroke="#10b981" 
                   strokeWidth={3} 
-                  dot={{ r: 2 }} 
+                  dot={showDots ? { r: 2 } : false} 
                   strokeDasharray="4 4"
                   connectNulls
+                  isAnimationActive={animate}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -881,9 +939,9 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
               *Menganalisis keseimbangan kelembaban air tanah perkebunan karet (Curah Hujan vs Evaporasi Panci Kelas A)
             </p>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
+              <LineChart data={plotData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="tanggal" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                <XAxis dataKey="tanggal" stroke="#94a3b8" fontSize={11} tickLine={false} minTickGap={30} />
                 <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} unit=" mm" />
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}
@@ -896,9 +954,10 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
                   name="Curah Hujan (mm)" 
                   stroke="#6366f1" 
                   strokeWidth={2.5} 
-                  dot={{ r: 3 }}
+                  dot={showDots ? { r: 3 } : false}
                   activeDot={{ r: 6 }}
                   connectNulls
+                  isAnimationActive={animate}
                 />
                 <Line 
                   type="monotone" 
@@ -906,8 +965,9 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
                   name="Evaporasi Panci (mm)" 
                   stroke="#14b8a6" 
                   strokeWidth={2.5} 
-                  dot={{ r: 3 }} 
+                  dot={showDots ? { r: 3 } : false} 
                   connectNulls
+                  isAnimationActive={animate}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -918,7 +978,7 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
         return (
           <div className="h-96 w-full bg-white p-2">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
+              <AreaChart data={plotData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorHumidity" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.25}/>
@@ -926,7 +986,7 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="tanggal" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                <XAxis dataKey="tanggal" stroke="#94a3b8" fontSize={11} tickLine={false} minTickGap={30} />
                 <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} unit="%" domain={[30, 100]} />
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}
@@ -942,6 +1002,7 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
                   fill="url(#colorHumidity)" 
                   strokeWidth={2.5} 
                   connectNulls
+                  isAnimationActive={animate}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -952,9 +1013,9 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
         return (
           <div className="h-96 w-full bg-white p-2">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
+              <LineChart data={plotData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="tanggal" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                <XAxis dataKey="tanggal" stroke="#94a3b8" fontSize={11} tickLine={false} minTickGap={30} />
                 <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} unit=" km/j" />
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}
@@ -967,8 +1028,9 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
                   name="Kecepatan Angin (km/jam)" 
                   stroke="#64748b" 
                   strokeWidth={2.5} 
-                  dot={{ r: 3 }} 
+                  dot={showDots ? { r: 3 } : false} 
                   connectNulls
+                  isAnimationActive={animate}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -979,9 +1041,9 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
         return (
           <div className="h-96 w-full bg-white p-2">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
+              <BarChart data={plotData} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="tanggal" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                <XAxis dataKey="tanggal" stroke="#94a3b8" fontSize={11} tickLine={false} minTickGap={30} />
                 <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} unit=" jam" domain={[0, 12]} />
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}
@@ -994,6 +1056,7 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
                   fill="#f59e0b" 
                   radius={[4, 4, 0, 0]} 
                   maxBarSize={30} 
+                  isAnimationActive={animate} 
                 />
               </BarChart>
             </ResponsiveContainer>
