@@ -1,5 +1,97 @@
+import crypto from "node:crypto";
 import { google } from "googleapis";
-import { assertCanReadKlimatologi } from "./_lib/auth.mjs";
+
+// ===== Pemeriksaan login & izin (sebelumnya api/_lib/auth.mjs) =====
+async function verifyFirebaseIdToken(idToken, projectId) {
+  const parts = idToken.split(".");
+  if (parts.length !== 3) {
+    throw new Error("Format token tidak valid.");
+  }
+
+  const [headerB64, payloadB64, sigB64] = parts;
+  const header = JSON.parse(Buffer.from(headerB64, "base64url").toString("utf8"));
+  const payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+
+  if (header.alg !== "RS256" || typeof header.kid !== "string") {
+    throw new Error("Algoritma token tidak didukung.");
+  }
+
+  const certsRes = await fetch(
+    "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+  );
+  if (!certsRes.ok) {
+    throw new Error("Gagal mengambil kunci publik Google.");
+  }
+  const certs = await certsRes.json();
+  const certPem = certs[header.kid];
+  if (!certPem) {
+    throw new Error("Kunci tanda tangan token tidak ditemukan.");
+  }
+
+  const verifier = crypto.createVerify("RSA-SHA256");
+  verifier.update(`${headerB64}.${payloadB64}`);
+  const isValid = verifier.verify(certPem, Buffer.from(sigB64, "base64url"));
+  if (!isValid) {
+    throw new Error("Tanda tangan token tidak sah.");
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (typeof payload.exp !== "number" || payload.exp <= nowSec) {
+    throw new Error("Sesi token sudah kedaluwarsa.");
+  }
+  if (
+    payload.aud !== projectId ||
+    payload.iss !== `https://securetoken.google.com/${projectId}`
+  ) {
+    throw new Error("Token bukan milik proyek Firebase ini.");
+  }
+
+  return {
+    email: typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "",
+    emailVerified: payload.email_verified === true,
+  };
+}
+
+/**
+ * Pastikan pengguna boleh membaca data klimatologi.
+ * Token login pengguna diteruskan ke Firestore, sehingga aturan di firestore.rules
+ * (admin atau tamu terverifikasi) yang memutuskan. Pengguna "pending" akan ditolak.
+ */
+async function assertCanReadKlimatologi(idToken) {
+  const projectId = (process.env.FIREBASE_PROJECT_ID || "knotted-incentive-t6ppv").trim();
+  const databaseId = (
+    process.env.FIRESTORE_DATABASE_ID || "ai-studio-d59b0db5-5b8b-4fe3-98a8-a271b5213de5"
+  ).trim();
+
+  const decoded = await verifyFirebaseIdToken(idToken, projectId);
+
+  // Admin: email terverifikasi yang sama dengan aturan di firestore.rules.
+  const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "stklimat.ppk@gmail.com").trim().toLowerCase();
+  if (decoded.emailVerified && decoded.email === ADMIN_EMAIL) {
+    return;
+  }
+
+  // Selain admin: biarkan Firestore memutuskan lewat aturannya (tamu berstatus verified).
+
+  const url =
+    `https://firestore.googleapis.com/v1/projects/${projectId}` +
+    `/databases/${databaseId}/documents/klimatologi?pageSize=1`;
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${idToken}` } });
+  if (!r.ok) {
+    let detail = "";
+    try {
+      const b = await r.json();
+      detail = b?.error?.message || b?.error?.status || "";
+    } catch {
+      /* abaikan */
+    }
+    throw new Error(
+      `Akun Anda belum diizinkan membaca data klimatologi (Firestore HTTP ${r.status}${detail ? ": " + detail : ""}).`
+    );
+  }
+}
+
+// ===== Pembaca arsip Google Drive =====
 
 const ROOT_FOLDER_ID = (
   process.env.DRIVE_FOLDER_ID || "1I2wC3wANiKJYn74CIlabjaEKknvmh6t0"
@@ -91,10 +183,19 @@ function tableToRecords(rows, warnings, label) {
   }
 
   const out = [];
+  let skipped = 0;
+  let sample = "";
   for (let r = headerIdx + 1; r < rows.length; r++) {
     const row = rows[r] || [];
     const tanggal = toDateString(row[col.tanggal]);
-    if (!tanggal) continue; // baris kosong / total / keterangan
+    if (!tanggal) {
+      const raw = row[col.tanggal];
+      if (raw !== undefined && raw !== null && String(raw).trim() !== "") {
+        skipped++;
+        if (!sample) sample = String(raw).slice(0, 25);
+      }
+      continue; // baris kosong / total / keterangan
+    }
     const rec = { id: tanggal, tanggal, sumber: "drive" };
     for (const f of FIELDS) {
       if (f === "tanggal") continue;
@@ -102,6 +203,12 @@ function tableToRecords(rows, warnings, label) {
       rec[f] = f === "arahAngin" || f === "catatan" ? (raw ? String(raw).trim() || "-" : "-") : toValue(raw);
     }
     out.push(rec);
+  }
+  if (skipped > 0) {
+    warnings.push(`${label}: ${skipped} baris tanggal tak terbaca (contoh: "${sample}")`);
+  }
+  if (out.length === 0) {
+    warnings.push(`${label}: 0 baris data terbaca`);
   }
   return out;
 }
@@ -133,7 +240,7 @@ function parseCsv(text) {
   return rows;
 }
 
-async function listFiles(drive, folderId, depth, acc) {
+async function listFiles(drive, folderId, depth, acc, path = "") {
   let pageToken;
   do {
     const res = await drive.files.list({
@@ -146,16 +253,17 @@ async function listFiles(drive, folderId, depth, acc) {
     });
     for (const f of res.data.files || []) {
       if (f.mimeType === "application/vnd.google-apps.folder") {
-        if (depth < 3) await listFiles(drive, f.id, depth + 1, acc);
+        if (depth < 3) await listFiles(drive, f.id, depth + 1, acc, path ? `${path}/${f.name}` : f.name);
       } else {
-        acc.push(f);
+        acc.push({ ...f, path });
       }
     }
     pageToken = res.data.nextPageToken;
   } while (pageToken);
 }
 
-async function readFile(drive, sheets, file, warnings) {
+async function readFile(drive, sheets, file0, warnings) {
+  const file = { ...file0, name: file0.path ? `${file0.path}/${file0.name}` : file0.name };
   try {
     if (file.mimeType === "application/vnd.google-apps.spreadsheet") {
       const meta = await sheets.spreadsheets.get({
@@ -183,6 +291,7 @@ async function readFile(drive, sheets, file, warnings) {
       );
       return tableToRecords(parseCsv(String(res.data)), warnings, file.name);
     }
+    warnings.push(`${file.name}: format tidak didukung (${file.mimeType})`);
   } catch (err) {
     warnings.push(`${file.name}: ${err?.message || "gagal dibaca"}`);
   }
@@ -211,7 +320,9 @@ async function loadArchive() {
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
   const records = [...byDate.values()].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-  return { records, fileCount: files.length, warnings, updatedAt: new Date().toISOString() };
+  const perYear = {};
+  for (const r of records) perYear[r.tanggal.slice(0, 4)] = (perYear[r.tanggal.slice(0, 4)] || 0) + 1;
+  return { records, fileCount: files.length, perYear, warnings, updatedAt: new Date().toISOString() };
 }
 
 export default async function handler(req, res) {
