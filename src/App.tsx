@@ -120,10 +120,16 @@ export default function App() {
             .then((tok) => fetchDriveArchive(tok))
             .then((arc) => {
               setArchiveRecords(arc.records);
-              const w = arc.warnings?.length ? ` ${arc.warnings.length} peringatan: ${arc.warnings.slice(0, 2).join(' | ')}` : '';
+              const py = (arc as { perYear?: Record<string, number> }).perYear;
+              const tahun = py
+                ? ' Per tahun: ' + Object.keys(py).sort().map((y) => `${y}=${py[y]}`).join(', ') + '.'
+                : '';
+              const w = arc.warnings?.length
+                ? ` ${arc.warnings.length} peringatan: ${arc.warnings.slice(0, 6).join(' | ')}`
+                : '';
               setArchiveStatus({
                 ok: arc.records.length > 0,
-                text: `Arsip Google Drive: ${arc.records.length} hari dari ${arc.fileCount} file.${w}`,
+                text: `Arsip Google Drive: ${arc.records.length} hari dari ${arc.fileCount} file.${tahun}${w}`,
               });
             })
             .catch((e) => {
