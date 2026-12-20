@@ -1,15 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, HelpCircle, Activity, Info, Calendar, RotateCcw } from 'lucide-react';
 import { KlimatologiRecord } from '../types';
 import { saveKlimatologiRecordToFirestore } from '../lib/firestoreService';
+
+const NO_RECORDS: KlimatologiRecord[] = [];
 
 interface FormInputDataProps {
   onClose: () => void;
   onSubmitSuccess: (newRecord: KlimatologiRecord) => void;
   editingRecord?: KlimatologiRecord | null;
+  existingRecords?: KlimatologiRecord[]; // dipakai untuk auto-isi kolom Ke-n dari data hari sebelumnya
 }
 
-export default function FormInputData({ onClose, onSubmitSuccess, editingRecord }: FormInputDataProps) {
+export default function FormInputData({ onClose, onSubmitSuccess, editingRecord, existingRecords = NO_RECORDS }: FormInputDataProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,6 +53,13 @@ export default function FormInputData({ onClose, onSubmitSuccess, editingRecord 
   const [anemometerAwal, setAnemometerAwal] = useState('-');
   const [anemometerAkhir, setAnemometerAkhir] = useState('-');
 
+  // Penanda kolom Ke-n yang terisi otomatis dari data hari sebelumnya (berisi tanggal sumber YYYY-MM-DD)
+  const [anemometerAuto, setAnemometerAuto] = useState<string | null>(null);
+  const [hookAuto, setHookAuto] = useState<string | null>(null);
+  // Pemicu manual untuk tombol "Reset otomatis"
+  const [autoFillTick, setAutoFillTick] = useState(0);
+  const forceAutoFill = useRef(false);
+
   const [catatan, setCatatan] = useState('-');
 
   // Helper to ensure empty or undefined fields become '-'
@@ -74,11 +84,12 @@ export default function FormInputData({ onClose, onSubmitSuccess, editingRecord 
     setKelembabanSiang('-');
     setKelembabanSore('-');
     setKelembaban('-');
-    setAnemometerAwal('-');
+    // Kolom Ke-n yang terisi otomatis dari data kemarin tidak ikut dikosongkan
+    if (!anemometerAuto) setAnemometerAwal('-');
     setAnemometerAkhir('-');
     setKecepatanAngin('-');
     setCurahHujan('-');
-    setHookAwal('-');
+    if (!hookAuto) setHookAwal('-');
     setHookAkhir('-');
     setEvaporasi('-');
     setCatatan('-');
@@ -170,6 +181,92 @@ export default function FormInputData({ onClose, onSubmitSuccess, editingRecord 
       handleSetAllToDash();
     }
   }, [editingRecord]);
+
+  // ===== Auto-isi kolom Ke-n dari data hari sebelumnya =====
+  // Nilai Ke-(n+1) pada record hari sebelumnya = nilai Ke-n untuk hari yang diinput.
+  const isFilledNum = (v: unknown): boolean =>
+    v !== undefined && v !== null && v !== '' && v !== '-' && !isNaN(parseFloat(String(v)));
+
+  const formatTanggalID = (iso: string): string => {
+    const [y, m, d] = iso.split('-');
+    return y && m && d ? `${d}/${m}/${y}` : iso;
+  };
+
+  const daysBetween = (fromIso: string, toIso: string): number => {
+    const [fy, fm, fd] = fromIso.split('-').map(Number);
+    const [ty, tm, td] = toIso.split('-').map(Number);
+    return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86400000);
+  };
+
+  // Cari record terbaru sebelum tanggal input (maks. 31 hari ke belakang) yang nilai akhirnya terisi
+  const findPrevious = (field: 'anemometerAkhir' | 'hookAkhir'): KlimatologiRecord | null => {
+    let best: KlimatologiRecord | null = null;
+    for (const r of existingRecords) {
+      if (!r.tanggal || r.tanggal >= tanggal) continue;
+      if (!isFilledNum(r[field])) continue;
+      if (daysBetween(r.tanggal, tanggal) > 31) continue;
+      if (!best || r.tanggal > best.tanggal) best = r;
+    }
+    return best;
+  };
+
+  useEffect(() => {
+    // Saat mengedit data tersimpan, tampilkan nilai tersimpan apa adanya
+    if (editingRecord || !tanggal) return;
+
+    const prevAnemo = findPrevious('anemometerAkhir');
+    const prevHook = findPrevious('hookAkhir');
+    const forced = forceAutoFill.current; // tombol Reset otomatis menimpa nilai manual
+    forceAutoFill.current = false;
+
+    if (prevAnemo) {
+      if (forced || anemometerAuto || anemometerAwal === '-' || anemometerAwal === '') {
+        setAnemometerAwal(String(prevAnemo.anemometerAkhir));
+        setAnemometerAuto(prevAnemo.tanggal);
+      }
+    } else if (anemometerAuto) {
+      setAnemometerAwal('-');
+      setAnemometerAuto(null);
+    }
+
+    if (prevHook) {
+      if (forced || hookAuto || hookAwal === '-' || hookAwal === '') {
+        setHookAwal(String(prevHook.hookAkhir));
+        setHookAuto(prevHook.tanggal);
+      }
+    } else if (hookAuto) {
+      setHookAwal('-');
+      setHookAuto(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tanggal, existingRecords, editingRecord, autoFillTick]);
+
+  // Input manual oleh petugas menghapus penanda "otomatis"
+  const handleAnemometerAwalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    handleNumberInput(setAnemometerAwal)(e);
+    setAnemometerAuto(null);
+  };
+  const handleHookAwalChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    handleNumberInput(setHookAwal)(e);
+    setHookAuto(null);
+  };
+
+  const renderAutoBadge = (source: string | null, onReset: () => void) => {
+    if (source) {
+      return (
+        <p className="mt-1 text-[10px] font-medium text-emerald-700">
+          Otomatis dari data {formatTanggalID(source)}
+        </p>
+      );
+    }
+    if (editingRecord || !tanggal) return null;
+    return (
+      <p className="mt-1 text-[10px] text-slate-400">
+        Belum ada data hari sebelumnya.{' '}
+        <button type="button" onClick={onReset} className="underline">Coba lagi</button>
+      </p>
+    );
+  };
 
   // Handle auto calculations for Average Temperature (Rerata Suhu)
   useEffect(() => {
@@ -753,12 +850,13 @@ export default function FormInputData({ onClose, onSubmitSuccess, editingRecord 
                       type="text"
                       inputMode="decimal"
                       value={anemometerAwal}
-                      onChange={handleNumberInput(setAnemometerAwal)}
+                      onChange={handleAnemometerAwalChange}
                       onFocus={handleFocus}
                       onBlur={handleBlur(setAnemometerAwal)}
                       placeholder="-"
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm shadow-xs focus:border-sky-500 focus:outline-hidden font-medium"
                     />
+                    {renderAutoBadge(anemometerAuto, () => { forceAutoFill.current = true; setAutoFillTick((t) => t + 1); })}
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-slate-500 mb-1 block">Counter Anemometer Hari Ke-(n+1) (km)</label>
@@ -774,6 +872,12 @@ export default function FormInputData({ onClose, onSubmitSuccess, editingRecord 
                     />
                   </div>
                 </div>
+
+                {isFilledNum(anemometerAwal) && isFilledNum(anemometerAkhir) && parseFloat(anemometerAkhir) < parseFloat(anemometerAwal) && (
+                  <p className="text-[11px] font-medium text-amber-600">
+                    Counter akhir lebih kecil dari counter awal. Periksa kembali (abaikan jika counter direset atau diganti).
+                  </p>
+                )}
 
                 <div className="rounded-md bg-white border border-sky-50 p-2.5 flex items-center justify-between text-xs font-medium text-sky-900">
                   <div className="flex flex-col">
@@ -853,12 +957,13 @@ export default function FormInputData({ onClose, onSubmitSuccess, editingRecord 
                       type="text"
                       inputMode="decimal"
                       value={hookAwal}
-                      onChange={handleNumberInput(setHookAwal)}
+                      onChange={handleHookAwalChange}
                       onFocus={handleFocus}
                       onBlur={handleBlur(setHookAwal)}
                       placeholder="-"
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm shadow-xs focus:border-teal-500 focus:outline-hidden font-medium"
                     />
+                    {renderAutoBadge(hookAuto, () => { forceAutoFill.current = true; setAutoFillTick((t) => t + 1); })}
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-slate-500 mb-1 block">Hook Gauge Hari Ke-(n+1) (mm)</label>
