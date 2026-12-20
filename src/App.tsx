@@ -10,6 +10,7 @@ import UnduhData from './components/UnduhData';
 import Pengaturan from './components/Pengaturan';
 import KeamananStasiun from './components/KeamananStasiun';
 import LoginPage from './components/LoginPage';
+import TrakteerButton from './components/TrakteerButton';
 import MobileFullscreenButton from './components/MobileFullscreenButton';
 import { KlimatologiRecord, ActiveTab } from './types';
 import { getFirebaseAuth } from './lib/firebaseClient';
@@ -405,6 +406,8 @@ export default function App() {
               <div className="flex items-center gap-1 text-center justify-center">
                 Created by <span className="text-rose-500 animate-pulse">Arifin, S.P</span>
               </div>
+              <span className="hidden lg:inline text-slate-300 dark:text-slate-800">|</span>
+              <TrakteerButton />
             </div>
           </footer>
         </main>
