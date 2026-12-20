@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 // Versi React dari kode embed resmi Trakteer (trbtn-overlay):
-// tombol "Dukung Saya di Trakteer" yang membuka jendela modal Trakteer di atas halaman.
+// tombol "Trakteer Kopi" yang membuka jendela modal Trakteer di atas halaman.
 const TRAKTEER_MODAL_URL = 'https://trakteer.id/v1/arifin_s.p/tip/embed/modal';
 const TRAKTEER_ICON = 'https://edge-cdn.trakteer.id/images/embed/trbtn-icon.png?v=14-05-2025';
 
@@ -50,7 +50,7 @@ export default function TrakteerButton() {
         className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#be1e2d] px-4 py-1.5 text-xs font-bold text-white shadow-xs transition hover:opacity-85 active:scale-95"
       >
         <img src={TRAKTEER_ICON} alt="Traktiran" className="h-4 w-auto" />
-        <span>{loading ? 'Memuat...' : 'Dukung Saya di Trakteer'}</span>
+        <span>{loading ? 'Memuat...' : 'Trakteer Kopi'}</span>
       </button>
 
       {created &&
