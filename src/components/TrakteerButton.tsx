@@ -47,9 +47,9 @@ export default function TrakteerButton() {
         type="button"
         onClick={handleClick}
         title="Dukung saya di trakteer.id"
-        className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#be1e2d] px-4 py-1.5 text-xs font-bold text-white shadow-xs transition hover:opacity-85 active:scale-95"
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#be1e2d] px-2.5 py-1 text-[10px] font-bold leading-none text-white shadow-xs transition hover:opacity-85 active:scale-95"
       >
-        <img src={TRAKTEER_ICON} alt="Traktiran" className="h-4 w-auto" />
+        <img src={TRAKTEER_ICON} alt="Traktiran" className="h-3 w-auto" />
         <span>{loading ? 'Memuat...' : 'Trakteer Kopi'}</span>
       </button>
 
