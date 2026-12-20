@@ -418,6 +418,7 @@ export default function App() {
           }}
           onSubmitSuccess={handleSubmissionSuccess}
           editingRecord={editingRecord}
+          existingRecords={allRecords}
         />
       )}
     </div>
