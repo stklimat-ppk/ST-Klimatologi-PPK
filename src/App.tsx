@@ -396,7 +396,7 @@ export default function App() {
             )}
           </div>
 
-          <footer className="app-aligned-footer flex items-center justify-center border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
+          <footer className="app-aligned-footer -mx-4 md:-mx-6 lg:-mx-8 flex items-center justify-center border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
             <div className="flex flex-col lg:flex-row items-center justify-center gap-1 lg:gap-2 font-medium">
               <div className="flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5 text-center">
                 <span>© {new Date().getFullYear()} Stasiun Klimatologi Puslit Karet.</span>
