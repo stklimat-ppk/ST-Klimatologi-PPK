@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, HelpCircle, Activity, Info, Calendar, RotateCcw } from 'lucide-react';
 import { KlimatologiRecord } from '../types';
 import { saveKlimatologiRecordToFirestore } from '../lib/firestoreService';
+import { tulisKeSheets } from '../lib/sheetsWriter';
 
 const NO_RECORDS: KlimatologiRecord[] = [];
 
@@ -439,6 +440,15 @@ export default function FormInputData({ onClose, onSubmitSuccess, editingRecord,
 
     try {
       const result = await saveKlimatologiRecordToFirestore(payload);
+      try {
+        await tulisKeSheets(result);
+      } catch (sheetErr: unknown) {
+        const m = sheetErr instanceof Error ? sheetErr.message : String(sheetErr);
+        setError(
+          `Data sudah tersimpan di Firestore, tetapi gagal ditulis ke Google Sheets: ${m} Tekan Simpan lagi untuk mencoba ulang.`
+        );
+        return;
+      }
       onSubmitSuccess(result);
     } catch (err: unknown) {
       let msg = err instanceof Error ? err.message : 'Gagal menyimpan data klimatologi ke Firestore.';
