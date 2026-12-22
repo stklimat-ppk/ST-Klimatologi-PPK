@@ -788,6 +788,7 @@ export default function Grafik({ records, isAdmin = false, isSyncing = false, on
   // Compute parameter statistics for current filtered view
   const paramStats = useMemo(() => {
     if (chartData.length === 0) return null;
+    if (!showStats && activeParam !== 'hasilUnduh') return null;
     const targetParam: BaseGrafikParam = activeParam === 'hasilUnduh' ? selectedExportParam : activeParam;
 
     if (targetParam === 'suhu') {
@@ -852,9 +853,13 @@ export default function Grafik({ records, isAdmin = false, isSyncing = false, on
       };
     }
     return null;
-  }, [chartData, activeParam, selectedExportParam]);
+  }, [chartData, activeParam, selectedExportParam, showStats]);
 
   const renderChart = (paramToRender: BaseGrafikParam = activeParam === 'hasilUnduh' ? selectedExportParam : activeParam) => {
+    // Tamu yang belum menekan "Cari data": grafik parameter dikosongkan
+    if (!showStats && activeParam !== 'hasilUnduh') {
+      return <div className="h-96 w-full bg-white" />;
+    }
     const inner = renderChartInner(paramToRender);
     if (!aggregated || chartData.length === 0) return inner;
     return (
@@ -1693,9 +1698,11 @@ export default function Grafik({ records, isAdmin = false, isSyncing = false, on
                   {menuItems.find(m => m.id === activeParam)?.name}
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                  {appliedStartDate || appliedEndDate 
-                    ? `Periode pengamatan: ${appliedStartDate || 'Awal'} s/d ${appliedEndDate || 'Akhir'} (${filteredRecords.length} Hari Pengamatan)`
-                    : `Semua periode observasi pengamatan (${filteredRecords.length} Hari Pengamatan)`
+                  {!showStats
+                    ? '-'
+                    : appliedStartDate || appliedEndDate 
+                      ? `Periode pengamatan: ${appliedStartDate || 'Awal'} s/d ${appliedEndDate || 'Akhir'} (${filteredRecords.length} Hari Pengamatan)`
+                      : `Semua periode observasi pengamatan (${filteredRecords.length} Hari Pengamatan)`
                   }
                 </p>
               </div>
