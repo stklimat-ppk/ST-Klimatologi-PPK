@@ -269,11 +269,11 @@ export default function App() {
           />
         );
       case 'grafik':
-        return <Grafik records={allRecords} />;
+        return <Grafik records={allRecords} isAdmin={isAdmin} />;
       case 'asisten':
         return <Asisten records={allRecords} />;
       case 'unduh':
-        return <UnduhData records={allRecords} />;
+        return <UnduhData records={allRecords} isAdmin={isAdmin} />;
       case 'pengaturan':
         return <Pengaturan isAdmin={isAdmin} recordsCount={allRecords.length} />;
       case 'keamanan':
