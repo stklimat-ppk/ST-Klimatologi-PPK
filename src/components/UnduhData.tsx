@@ -80,259 +80,276 @@ export default function UnduhData({ records, isAdmin = false, isSyncing = false,
 
     try {
       const workbook = new ExcelJS.Workbook();
-      const worksheet = workbook.addWorksheet('DATA IKLIM');
-
-      // Make gridlines visible
-      worksheet.views = [{ showGridLines: true }];
-
-      // Define static columns widths
-      worksheet.columns = [
-        { key: 'tanggal', width: 15 },
-        { key: 'lamaPenyinaran', width: 23 },
-        { key: 'suhuMax', width: 11 },
-        { key: 'suhuMin', width: 11 },
-        { key: 'suhuRerata', width: 13 },
-        { key: 'kelembaban', width: 18 },
-        { key: 'kecepatanAngin', width: 20 },
-        { key: 'curahHujan', width: 15 },
-        { key: 'evaporasi', width: 20 },
-      ];
-
-      // Row 2: Header Title "DATA IKLIM"
-      worksheet.mergeCells('A2:I2');
-      const titleCell = worksheet.getCell('A2');
-      titleCell.value = 'DATA IKLIM';
-      titleCell.font = { name: 'Arial', size: 14, bold: true };
-      titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
-      worksheet.getRow(2).height = 25;
-
-      // Row 3: Metadata Row 1
-      worksheet.getRow(3).height = 18;
-      worksheet.getCell('A3').value = 'Bulan';
-      worksheet.getCell('A3').font = { name: 'Arial', size: 10 };
-      
-      const mName = getMonthNameIndo(filtered);
-      worksheet.getCell('B3').value = mName;
-      worksheet.getCell('B3').font = { name: 'Arial', size: 10 };
-
-      worksheet.getCell('C3').value = 'Stasiun';
-      worksheet.getCell('C3').font = { name: 'Arial', size: 10 };
-      
-      worksheet.mergeCells('D3:G3');
-      worksheet.getCell('D3').value = ': Klimatologi PPK Sembawa';
-      worksheet.getCell('D3').font = { name: 'Arial', size: 10 };
-
-      worksheet.getCell('H3').value = 'Lintang';
-      worksheet.getCell('H3').font = { name: 'Arial', size: 10 };
-      
-      worksheet.getCell('I3').value = ': 0,3.08\'S';
-      worksheet.getCell('I3').font = { name: 'Arial', size: 10 };
-
-      // Row 4: Metadata Row 2
-      worksheet.getRow(4).height = 18;
-      worksheet.getCell('A4').value = 'Tahun';
-      worksheet.getCell('A4').font = { name: 'Arial', size: 10 };
-
-      const yearVal = getYearVal(filtered);
-      worksheet.getCell('B4').value = yearVal;
-      worksheet.getCell('B4').font = { name: 'Arial', size: 10 };
-
-      worksheet.getCell('C4').value = 'Provinsi';
-      worksheet.getCell('C4').font = { name: 'Arial', size: 10 };
-
-      worksheet.mergeCells('D4:G4');
-      worksheet.getCell('D4').value = ': Sumatera Selatan';
-      worksheet.getCell('D4').font = { name: 'Arial', size: 10 };
-
-      worksheet.getCell('H4').value = 'Bujur';
-      worksheet.getCell('H4').font = { name: 'Arial', size: 10 };
-
-      worksheet.getCell('I4').value = ': 104,18\'T';
-      worksheet.getCell('I4').font = { name: 'Arial', size: 10 };
-
-      // Row 5: Metadata Row 3
-      worksheet.getRow(5).height = 18;
-      worksheet.getCell('C5').value = 'Negara';
-      worksheet.getCell('C5').font = { name: 'Arial', size: 10 };
-
-      worksheet.mergeCells('D5:G5');
-      worksheet.getCell('D5').value = ': Indonesia';
-      worksheet.getCell('D5').font = { name: 'Arial', size: 10 };
-
-      worksheet.getCell('H5').value = 'Tinggi';
-      worksheet.getCell('H5').font = { name: 'Arial', size: 10 };
-
-      worksheet.getCell('I5').value = ': 10m dpl';
-      worksheet.getCell('I5').font = { name: 'Arial', size: 10 };
-
-      // Row 6: Empty spacer row
-      worksheet.getRow(6).height = 15;
-
-      // Row 7, 8, 9: Header structure
-      worksheet.getRow(7).height = 25;
-      worksheet.getRow(8).height = 20;
-      worksheet.getRow(9).height = 20;
-
-      // Merge Column A (Tanggal)
-      worksheet.mergeCells('A7:A9');
-      worksheet.getCell('A7').value = 'Tanggal';
-
-      // Merge Column B (Lama Penyinaran)
-      worksheet.mergeCells('B7:B8');
-      worksheet.getCell('B7').value = 'Lama Penyinaran\nMatahari';
-      worksheet.getCell('B9').value = 'J a m';
-
-      // Merge Column C&D (Suhu Udara Header)
-      worksheet.mergeCells('C7:D7');
-      worksheet.getCell('C7').value = 'Suhu Udara';
-      worksheet.getCell('C8').value = 'Max';
-      worksheet.getCell('C9').value = '°C';
-      worksheet.getCell('D8').value = 'Min';
-      worksheet.getCell('D9').value = '°C';
-
-      // Convert Column E (Rata-rata)
-      worksheet.mergeCells('E7:E8');
-      worksheet.getCell('E7').value = 'Rata-rata';
-      worksheet.getCell('E9').value = '°C';
-
-      // Merge Column F (Lembah Nisbi)
-      worksheet.mergeCells('F7:F8');
-      worksheet.getCell('F7').value = 'Rata-rata\nLembah Nisbi';
-      worksheet.getCell('F9').value = '%';
-
-      // Merge Column G (Kecepatan Angin)
-      worksheet.mergeCells('G7:G8');
-      worksheet.getCell('G7').value = 'Kecepatan Angin\n(0,5m)';
-      worksheet.getCell('G9').value = 'Km/Jam';
-
-      // Merge Column H (Curah Hujan)
-      worksheet.mergeCells('H7:H8');
-      worksheet.getCell('H7').value = 'Curah Hujan';
-      worksheet.getCell('H9').value = 'mm';
-
-      // Merge Column I (Evaporasi)
-      worksheet.mergeCells('I7:I8');
-      worksheet.getCell('I7').value = 'Evaporasi Panci\nkls (A)';
-      worksheet.getCell('I9').value = 'mm';
-
-      // Header style rules
-      const headerFont = { name: 'Arial', size: 9, bold: true };
-      const headerAlign = { horizontal: 'center', vertical: 'middle', wrapText: true } as any;
-      const borderStyle = {
-        top: { style: 'thin', color: { argb: 'FF000000' } },
-        left: { style: 'thin', color: { argb: 'FF000000' } },
-        bottom: { style: 'thin', color: { argb: 'FF000000' } },
-        right: { style: 'thin', color: { argb: 'FF000000' } }
-      } as any;
-
-      const headerCells = [
-        'A7', 'A8', 'A9',
-        'B7', 'B8', 'B9',
-        'C7', 'C8', 'C9',
-        'D7', 'D8', 'D9',
-        'E7', 'E8', 'E9',
-        'F7', 'F8', 'F9',
-        'G7', 'G8', 'G9',
-        'H7', 'H8', 'H9',
-        'I7', 'I8', 'I9'
-      ];
-
-      headerCells.forEach((ref) => {
-        const cell = worksheet.getCell(ref);
-        cell.font = headerFont;
-        cell.alignment = headerAlign;
-        cell.border = borderStyle;
-      });
-
-      // Populate records
-      let currentRowNum = 10;
+      // Kelompokkan data per bulan: setiap bulan menjadi satu sheet terpisah
+      const monthsIndoFull = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const monthGroups = new Map<string, KlimatologiRecord[]>();
       filtered.forEach((rec) => {
-        const row = worksheet.getRow(currentRowNum);
-        row.height = 20;
-
-        // Column 1: Date
-        const cellA = row.getCell(1);
-        cellA.value = formatDateXlsx(rec.tanggal);
-        cellA.alignment = { horizontal: 'center', vertical: 'middle' };
-
-        // Column 2: Lama Penyinaran
-        const cellB = row.getCell(2);
-        cellB.value = (rec.lamaPenyinaran !== undefined && rec.lamaPenyinaran !== null) ? rec.lamaPenyinaran : '-';
-        cellB.alignment = { horizontal: 'center', vertical: 'middle' };
-
-        // Column 3: Suhu Max
-        const cellC = row.getCell(3);
-        cellC.value = rec.suhuMax ? rec.suhuMax : '-';
-        cellC.alignment = { horizontal: 'center', vertical: 'middle' };
-
-        // Column 4: Suhu Min
-        const cellD = row.getCell(4);
-        cellD.value = rec.suhuMin ? rec.suhuMin : '-';
-        cellD.alignment = { horizontal: 'center', vertical: 'middle' };
-
-        // Column 5: Suhu Rerata
-        const cellE = row.getCell(5);
-        cellE.value = rec.suhuRerata ? rec.suhuRerata : '-';
-        cellE.alignment = { horizontal: 'center', vertical: 'middle' };
-
-        // Column 6: Kelembaban
-        const cellF = row.getCell(6);
-        cellF.value = rec.kelembaban ? rec.kelembaban : '-';
-        cellF.alignment = { horizontal: 'center', vertical: 'middle' };
-
-        // Column 7: Kecepatan Angin
-        const cellG = row.getCell(7);
-        cellG.value = (rec.kecepatanAngin !== undefined && rec.kecepatanAngin !== null) ? rec.kecepatanAngin : '-';
-        cellG.alignment = { horizontal: 'center', vertical: 'middle' };
-
-        // Column 8: Curah Hujan
-        const cellH = row.getCell(8);
-        cellH.value = (rec.curahHujan !== undefined && rec.curahHujan !== null) ? (rec.curahHujan !== 0 ? rec.curahHujan : 0) : '-';
-        cellH.alignment = { horizontal: 'center', vertical: 'middle' };
-
-        // Column 9: Evaporasi
-        const cellI = row.getCell(9);
-        cellI.value = (rec.evaporasi !== undefined && rec.evaporasi !== null) ? rec.evaporasi : '-';
-        cellI.alignment = { horizontal: 'center', vertical: 'middle' };
-
-        // Style each database cell beautifully
-        for (let c = 1; c <= 9; c++) {
-          const cell = row.getCell(c);
-          cell.font = { name: 'Arial', size: 9 };
-          cell.border = borderStyle;
-        }
-
-        currentRowNum++;
+        const key = rec.tanggal.slice(0, 7); // YYYY-MM
+        if (!monthGroups.has(key)) monthGroups.set(key, []);
+        monthGroups.get(key)!.push(rec);
       });
 
-      // Footer Summary Row ("Jumlah")
-      const summaryRow = worksheet.getRow(currentRowNum);
-      summaryRow.height = 22;
+      Array.from(monthGroups.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .forEach(([monthKey, monthRecs]) => {
+          const [yearLabel, monthNum] = monthKey.split('-');
+          const monthNameIndo = monthsIndoFull[parseInt(monthNum, 10) - 1] || monthNum;
+          const sheetName = `${monthNameIndo} ${yearLabel}`;
 
-      const sumLabelCell = summaryRow.getCell(1);
-      sumLabelCell.value = 'Jumlah';
-      sumLabelCell.alignment = { horizontal: 'center', vertical: 'middle' };
+          const worksheet = workbook.addWorksheet(sheetName);
 
-      // Calculate sums
-      summaryRow.getCell(2).value = sumVal(filtered, 'lamaPenyinaran');
-      summaryRow.getCell(3).value = sumVal(filtered, 'suhuMax');
-      summaryRow.getCell(4).value = sumVal(filtered, 'suhuMin');
-      summaryRow.getCell(5).value = sumVal(filtered, 'suhuRerata');
-      summaryRow.getCell(6).value = sumVal(filtered, 'kelembaban');
-      summaryRow.getCell(7).value = sumVal(filtered, 'kecepatanAngin');
+          // Make gridlines visible
+          worksheet.views = [{ showGridLines: true }];
+
+          // Define static columns widths
+          worksheet.columns = [
+            { key: 'tanggal', width: 15 },
+            { key: 'lamaPenyinaran', width: 23 },
+            { key: 'suhuMax', width: 11 },
+            { key: 'suhuMin', width: 11 },
+            { key: 'suhuRerata', width: 13 },
+            { key: 'kelembaban', width: 18 },
+            { key: 'kecepatanAngin', width: 20 },
+            { key: 'curahHujan', width: 15 },
+            { key: 'evaporasi', width: 20 },
+          ];
+
+          // Row 2: Header Title "DATA IKLIM"
+          worksheet.mergeCells('A2:I2');
+          const titleCell = worksheet.getCell('A2');
+          titleCell.value = 'DATA IKLIM';
+          titleCell.font = { name: 'Arial', size: 14, bold: true };
+          titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+          worksheet.getRow(2).height = 25;
+
+          // Row 3: Metadata Row 1
+          worksheet.getRow(3).height = 18;
+          worksheet.getCell('A3').value = 'Bulan';
+          worksheet.getCell('A3').font = { name: 'Arial', size: 10 };
       
-      const sumRain = sumVal(filtered, 'curahHujan');
-      summaryRow.getCell(8).value = sumRain !== 0 ? sumRain : '';
-      
-      summaryRow.getCell(9).value = sumVal(filtered, 'evaporasi');
+          const mName = monthNameIndo;
+          worksheet.getCell('B3').value = mName;
+          worksheet.getCell('B3').font = { name: 'Arial', size: 10 };
 
-      // Style summary row
-      for (let c = 1; c <= 9; c++) {
-        const cell = summaryRow.getCell(c);
-        cell.font = { name: 'Arial', size: 9, bold: true };
-        cell.border = borderStyle;
-        cell.alignment = { horizontal: 'center', vertical: 'middle' };
-      }
+          worksheet.getCell('C3').value = 'Stasiun';
+          worksheet.getCell('C3').font = { name: 'Arial', size: 10 };
+      
+          worksheet.mergeCells('D3:G3');
+          worksheet.getCell('D3').value = ': Klimatologi PPK Sembawa';
+          worksheet.getCell('D3').font = { name: 'Arial', size: 10 };
+
+          worksheet.getCell('H3').value = 'Lintang';
+          worksheet.getCell('H3').font = { name: 'Arial', size: 10 };
+      
+          worksheet.getCell('I3').value = ': 0,3.08\'S';
+          worksheet.getCell('I3').font = { name: 'Arial', size: 10 };
+
+          // Row 4: Metadata Row 2
+          worksheet.getRow(4).height = 18;
+          worksheet.getCell('A4').value = 'Tahun';
+          worksheet.getCell('A4').font = { name: 'Arial', size: 10 };
+
+          const yearVal = yearLabel;
+          worksheet.getCell('B4').value = yearVal;
+          worksheet.getCell('B4').font = { name: 'Arial', size: 10 };
+
+          worksheet.getCell('C4').value = 'Provinsi';
+          worksheet.getCell('C4').font = { name: 'Arial', size: 10 };
+
+          worksheet.mergeCells('D4:G4');
+          worksheet.getCell('D4').value = ': Sumatera Selatan';
+          worksheet.getCell('D4').font = { name: 'Arial', size: 10 };
+
+          worksheet.getCell('H4').value = 'Bujur';
+          worksheet.getCell('H4').font = { name: 'Arial', size: 10 };
+
+          worksheet.getCell('I4').value = ': 104,18\'T';
+          worksheet.getCell('I4').font = { name: 'Arial', size: 10 };
+
+          // Row 5: Metadata Row 3
+          worksheet.getRow(5).height = 18;
+          worksheet.getCell('C5').value = 'Negara';
+          worksheet.getCell('C5').font = { name: 'Arial', size: 10 };
+
+          worksheet.mergeCells('D5:G5');
+          worksheet.getCell('D5').value = ': Indonesia';
+          worksheet.getCell('D5').font = { name: 'Arial', size: 10 };
+
+          worksheet.getCell('H5').value = 'Tinggi';
+          worksheet.getCell('H5').font = { name: 'Arial', size: 10 };
+
+          worksheet.getCell('I5').value = ': 10m dpl';
+          worksheet.getCell('I5').font = { name: 'Arial', size: 10 };
+
+          // Row 6: Empty spacer row
+          worksheet.getRow(6).height = 15;
+
+          // Row 7, 8, 9: Header structure
+          worksheet.getRow(7).height = 25;
+          worksheet.getRow(8).height = 20;
+          worksheet.getRow(9).height = 20;
+
+          // Merge Column A (Tanggal)
+          worksheet.mergeCells('A7:A9');
+          worksheet.getCell('A7').value = 'Tanggal';
+
+          // Merge Column B (Lama Penyinaran)
+          worksheet.mergeCells('B7:B8');
+          worksheet.getCell('B7').value = 'Lama Penyinaran\nMatahari';
+          worksheet.getCell('B9').value = 'J a m';
+
+          // Merge Column C&D (Suhu Udara Header)
+          worksheet.mergeCells('C7:D7');
+          worksheet.getCell('C7').value = 'Suhu Udara';
+          worksheet.getCell('C8').value = 'Max';
+          worksheet.getCell('C9').value = '°C';
+          worksheet.getCell('D8').value = 'Min';
+          worksheet.getCell('D9').value = '°C';
+
+          // Convert Column E (Rata-rata)
+          worksheet.mergeCells('E7:E8');
+          worksheet.getCell('E7').value = 'Rata-rata';
+          worksheet.getCell('E9').value = '°C';
+
+          // Merge Column F (Lembah Nisbi)
+          worksheet.mergeCells('F7:F8');
+          worksheet.getCell('F7').value = 'Rata-rata\nLembah Nisbi';
+          worksheet.getCell('F9').value = '%';
+
+          // Merge Column G (Kecepatan Angin)
+          worksheet.mergeCells('G7:G8');
+          worksheet.getCell('G7').value = 'Kecepatan Angin\n(0,5m)';
+          worksheet.getCell('G9').value = 'Km/Jam';
+
+          // Merge Column H (Curah Hujan)
+          worksheet.mergeCells('H7:H8');
+          worksheet.getCell('H7').value = 'Curah Hujan';
+          worksheet.getCell('H9').value = 'mm';
+
+          // Merge Column I (Evaporasi)
+          worksheet.mergeCells('I7:I8');
+          worksheet.getCell('I7').value = 'Evaporasi Panci\nkls (A)';
+          worksheet.getCell('I9').value = 'mm';
+
+          // Header style rules
+          const headerFont = { name: 'Arial', size: 9, bold: true };
+          const headerAlign = { horizontal: 'center', vertical: 'middle', wrapText: true } as any;
+          const borderStyle = {
+            top: { style: 'thin', color: { argb: 'FF000000' } },
+            left: { style: 'thin', color: { argb: 'FF000000' } },
+            bottom: { style: 'thin', color: { argb: 'FF000000' } },
+            right: { style: 'thin', color: { argb: 'FF000000' } }
+          } as any;
+
+          const headerCells = [
+            'A7', 'A8', 'A9',
+            'B7', 'B8', 'B9',
+            'C7', 'C8', 'C9',
+            'D7', 'D8', 'D9',
+            'E7', 'E8', 'E9',
+            'F7', 'F8', 'F9',
+            'G7', 'G8', 'G9',
+            'H7', 'H8', 'H9',
+            'I7', 'I8', 'I9'
+          ];
+
+          headerCells.forEach((ref) => {
+            const cell = worksheet.getCell(ref);
+            cell.font = headerFont;
+            cell.alignment = headerAlign;
+            cell.border = borderStyle;
+        });
+
+        // Populate records
+        let currentRowNum = 10;
+        monthRecs.forEach((rec) => {
+          const row = worksheet.getRow(currentRowNum);
+          row.height = 20;
+
+          // Column 1: Date
+          const cellA = row.getCell(1);
+          cellA.value = formatDateXlsx(rec.tanggal);
+          cellA.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          // Column 2: Lama Penyinaran
+          const cellB = row.getCell(2);
+          cellB.value = (rec.lamaPenyinaran !== undefined && rec.lamaPenyinaran !== null) ? rec.lamaPenyinaran : '-';
+          cellB.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          // Column 3: Suhu Max
+          const cellC = row.getCell(3);
+          cellC.value = rec.suhuMax ? rec.suhuMax : '-';
+          cellC.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          // Column 4: Suhu Min
+          const cellD = row.getCell(4);
+          cellD.value = rec.suhuMin ? rec.suhuMin : '-';
+          cellD.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          // Column 5: Suhu Rerata
+          const cellE = row.getCell(5);
+          cellE.value = rec.suhuRerata ? rec.suhuRerata : '-';
+          cellE.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          // Column 6: Kelembaban
+          const cellF = row.getCell(6);
+          cellF.value = rec.kelembaban ? rec.kelembaban : '-';
+          cellF.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          // Column 7: Kecepatan Angin
+          const cellG = row.getCell(7);
+          cellG.value = (rec.kecepatanAngin !== undefined && rec.kecepatanAngin !== null) ? rec.kecepatanAngin : '-';
+          cellG.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          // Column 8: Curah Hujan
+          const cellH = row.getCell(8);
+          cellH.value = (rec.curahHujan !== undefined && rec.curahHujan !== null) ? (rec.curahHujan !== 0 ? rec.curahHujan : 0) : '-';
+          cellH.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          // Column 9: Evaporasi
+          const cellI = row.getCell(9);
+          cellI.value = (rec.evaporasi !== undefined && rec.evaporasi !== null) ? rec.evaporasi : '-';
+          cellI.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          // Style each database cell beautifully
+          for (let c = 1; c <= 9; c++) {
+            const cell = row.getCell(c);
+            cell.font = { name: 'Arial', size: 9 };
+            cell.border = borderStyle;
+          }
+
+          currentRowNum++;
+        });
+
+        // Footer Summary Row ("Jumlah")
+        const summaryRow = worksheet.getRow(currentRowNum);
+        summaryRow.height = 22;
+
+        const sumLabelCell = summaryRow.getCell(1);
+        sumLabelCell.value = 'Jumlah';
+        sumLabelCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+        // Calculate sums
+        summaryRow.getCell(2).value = sumVal(monthRecs, 'lamaPenyinaran');
+        summaryRow.getCell(3).value = sumVal(monthRecs, 'suhuMax');
+        summaryRow.getCell(4).value = sumVal(monthRecs, 'suhuMin');
+        summaryRow.getCell(5).value = sumVal(monthRecs, 'suhuRerata');
+        summaryRow.getCell(6).value = sumVal(monthRecs, 'kelembaban');
+        summaryRow.getCell(7).value = sumVal(monthRecs, 'kecepatanAngin');
+      
+        const sumRain = sumVal(monthRecs, 'curahHujan');
+        summaryRow.getCell(8).value = sumRain !== 0 ? sumRain : '';
+      
+        summaryRow.getCell(9).value = sumVal(monthRecs, 'evaporasi');
+
+        // Style summary row
+        for (let c = 1; c <= 9; c++) {
+          const cell = summaryRow.getCell(c);
+          cell.font = { name: 'Arial', size: 9, bold: true };
+          cell.border = borderStyle;
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        }
+        });
 
       // Write array buffer and trigger immediate download
       const buffer = await workbook.xlsx.writeBuffer();
@@ -475,7 +492,7 @@ export default function UnduhData({ records, isAdmin = false, isSyncing = false,
                 <span>Format Spreadsheet Profesional (.xlsx)</span>
               </div>
               <p className="leading-relaxed text-[11px] text-slate-600 dark:text-slate-300">
-                Berkas ekspor ini disusun menggunakan layout penulisan tabel resmi BMKG. Memiliki metadata klimatologi, pembagian kolom bersusun, ketebalan border presisi, serta baris kalkulasi jumlah (total) otomatis di bagian bawah.
+                Berkas ekspor ini disusun menggunakan layout penulisan tabel resmi BMKG. Memiliki metadata klimatologi, pembagian kolom bersusun, ketebalan border presisi, serta baris kalkulasi jumlah (total) otomatis di bagian bawah. Setiap bulan ditempatkan pada sheet terpisah.
               </p>
             </div>
           </div>
