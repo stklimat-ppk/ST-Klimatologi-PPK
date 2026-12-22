@@ -45,6 +45,7 @@ import { KlimatologiRecord } from '../types';
 
 interface GrafikProps {
   records: KlimatologiRecord[];
+  isAdmin?: boolean;
   isSyncing?: boolean;
   onSyncNow?: () => void;
   dataSource?: 'sheets' | 'cache' | null;
@@ -68,7 +69,7 @@ export const MENU_ITEMS_GRAFIK: {
   { id: 'sinarMatahari', name: 'Lama Penyinaran', sub: 'Durasi Matahari', icon: Sun, color: 'text-amber-500 bg-amber-50 border-amber-100' },
 ];
 
-export default function Grafik({ records, isSyncing = false, onSyncNow, dataSource, syncError }: GrafikProps) {
+export default function Grafik({ records, isAdmin = false, isSyncing = false, onSyncNow, dataSource, syncError }: GrafikProps) {
   const menuItems = MENU_ITEMS_GRAFIK;
   const [activeParam, setActiveParam] = useState<GrafikParam>('suhu');
   const [selectedExportParam, setSelectedExportParam] = useState<BaseGrafikParam>('suhu');
@@ -79,6 +80,9 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
   const [endDate, setEndDate] = useState<string>('');
   const [appliedStartDate, setAppliedStartDate] = useState<string>('');
   const [appliedEndDate, setAppliedEndDate] = useState<string>('');
+  // Tamu baru melihat jumlah data setelah menekan "Cari data" / preset
+  const [searched, setSearched] = useState<boolean>(false);
+  const showStats = isAdmin || searched;
   const [filterError, setFilterError] = useState<string | null>(null);
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
@@ -198,6 +202,7 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
     }
     setAppliedStartDate(startDate);
     setAppliedEndDate(endDate);
+    setSearched(true);
   };
 
   // Handle Reset click
@@ -206,6 +211,7 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
     setEndDate('');
     setAppliedStartDate('');
     setAppliedEndDate('');
+    setSearched(false);
     setFilterError(null);
   };
 
@@ -232,6 +238,7 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
       setEndDate(latestDateStr);
       setAppliedStartDate(startStr);
       setAppliedEndDate(latestDateStr);
+      setSearched(true);
     } else if (preset === 'thisMonth') {
       const year = latestDate.getFullYear();
       const month = String(latestDate.getMonth() + 1).padStart(2, '0');
@@ -240,6 +247,7 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
       setEndDate(latestDateStr);
       setAppliedStartDate(startStr);
       setAppliedEndDate(latestDateStr);
+      setSearched(true);
     }
   };
 
@@ -852,8 +860,14 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
     return (
       <div>
         <p className="px-2 pt-2 text-[11px] font-medium text-amber-700">
-          Rentang {chartData.length.toLocaleString('id-ID')} hari ditampilkan sebagai rata-rata bulanan agar ringan
-          (hujan &amp; evaporasi: total per bulan). Persempit rentang hingga {DAILY_MAX_POINTS} hari untuk melihat data harian.
+          {showStats ? (
+            <>
+              Rentang {chartData.length.toLocaleString('id-ID')} hari ditampilkan sebagai rata-rata bulanan agar ringan
+              (hujan &amp; evaporasi: total per bulan). Persempit rentang hingga {DAILY_MAX_POINTS} hari untuk melihat data harian.
+            </>
+          ) : (
+            '-'
+          )}
         </p>
         {inner}
       </div>
@@ -1302,7 +1316,7 @@ export default function Grafik({ records, isSyncing = false, onSyncNow, dataSour
               )}
             </span>
             <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300">
-              {filteredRecords.length} Hari Observasi
+              {showStats ? `${filteredRecords.length} Hari Observasi` : '-'}
             </span>
           </div>
 
