@@ -7,6 +7,7 @@ const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "knotted-incentive-t6ppv";
 const ADMIN_EMAIL = "stklimat.ppk@gmail.com";
 // ID spreadsheet per tahun. Tahun lain bisa ditambah lewat env SHEET_IDS, contoh: {"2028":"ID..."}
 const SHEET_IDS = {
+  "2026": "1j703ztyPKB3QZdsHw1INORuiX-FeMPpGHx6Yc5RDzms",
   "2027": "1S3BgMrTdGC_SQ72nsJYbRPNlUACLOUyqAPY6b9uoraU",
   ...(safeJson(process.env.SHEET_IDS) || {}),
 };
@@ -101,7 +102,7 @@ export default async function handler(req, res) {
     const dt = new Date(Date.UTC(y, mo - 1, d));
     if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) throw new HttpError(400, "Tanggal tidak ada di kalender");
     const sheetId = SHEET_IDS[String(y)];
-    if (!sheetId) throw new HttpError(400, "Tahun " + y + " belum punya spreadsheet (tambahkan di SHEET_IDS)");
+    if (!sheetId) return res.status(200).json({ ok: true, skipped: true, reason: "Tahun " + y + " belum punya spreadsheet" });
 
     const data = [];
     const written = {};
