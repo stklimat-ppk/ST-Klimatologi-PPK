@@ -5,16 +5,20 @@ import ExcelJS from 'exceljs';
 
 interface UnduhDataProps {
   records: KlimatologiRecord[];
+  isAdmin?: boolean;
   isSyncing?: boolean;
   onSyncNow?: () => void;
   dataSource?: 'sheets' | 'cache' | null;
   syncError?: string | null;
 }
 
-export default function UnduhData({ records, isSyncing = false, onSyncNow, dataSource, syncError }: UnduhDataProps) {
+export default function UnduhData({ records, isAdmin = false, isSyncing = false, onSyncNow, dataSource, syncError }: UnduhDataProps) {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [downloadSuccess, setDownloadSuccess] = useState(false);
+  // Tamu baru melihat ringkasan setelah mengunduh data untuk rentang tanggal yang dipilih
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  const showStats = isAdmin || revealedKey === `${startDate}|${endDate}`;
 
   // Filter records based on selection & sort ascending chronologically (earliest/day 1 first)
   const getFilteredRecords = () => {
@@ -345,6 +349,7 @@ export default function UnduhData({ records, isSyncing = false, onSyncNow, dataS
       setTimeout(() => window.URL.revokeObjectURL(url), 60000);
 
       // Trigger temporary success notification
+      setRevealedKey(`${startDate}|${endDate}`);
       setDownloadSuccess(true);
       setTimeout(() => setDownloadSuccess(false), 5000);
     } catch (e) {
@@ -446,14 +451,20 @@ export default function UnduhData({ records, isSyncing = false, onSyncNow, dataS
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-100 dark:border-slate-800">
                 <span className="block text-[10px] uppercase text-slate-400 font-bold tracking-wider">Jumlah Baris Record</span>
-                <span className="text-2xl font-bold text-slate-800 dark:text-slate-100 tabular-nums">{filtered.length} hari</span>
+                <span className="text-2xl font-bold text-slate-800 dark:text-slate-100 tabular-nums">{showStats ? `${filtered.length} hari` : '-'}</span>
               </div>
               <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-100 dark:border-slate-800">
                 <span className="block text-[10px] uppercase text-slate-400 font-bold tracking-wider">Cakupan Tanggal</span>
                 <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-normal block mt-1.5">
-                  {startDate || records[records.length - 1]?.tanggal || 'Sejak awal'} 
-                  <span className="text-slate-400 mx-2">s/d</span> 
-                  {endDate || records[0]?.tanggal || 'Terbaru'}
+                  {showStats ? (
+                    <>
+                      {startDate || records[records.length - 1]?.tanggal || 'Sejak awal'}
+                      <span className="text-slate-400 mx-2">s/d</span>
+                      {endDate || records[0]?.tanggal || 'Terbaru'}
+                    </>
+                  ) : (
+                    '-'
+                  )}
                 </span>
               </div>
             </div>
