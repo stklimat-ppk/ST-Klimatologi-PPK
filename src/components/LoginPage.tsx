@@ -259,7 +259,18 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
           </button>
         </div>
 
-        <div className="my-auto mx-auto w-full max-w-sm py-8">
+        <div
+          className={`my-auto mx-auto w-full max-w-sm ${
+            view === 'login'
+              ? 'relative isolate overflow-hidden rounded-3xl shadow-xl flex flex-col min-h-[28rem] px-4 pt-10 pb-24 bg-teal-900 bg-cover bg-center'
+              : 'py-8'
+          }`}
+          style={
+            view === 'login'
+              ? { backgroundImage: "linear-gradient(to bottom, rgba(4,47,46,0.45), rgba(4,47,46,0.4) 55%, rgba(15,118,110,0.6)), url('/stasiun-auth.jpg')" }
+              : undefined
+          }
+        >
           <div className="mb-6 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white dark:bg-slate-900 shadow-md mb-3 border border-slate-100 dark:border-slate-800 p-1 select-none">
               <svg viewBox="0 0 100 100" className="h-full w-full drop-shadow-xs" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -276,10 +287,10 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
                 <path d="M 51 72.5 A 5 5 0 0 0 61 72.5 Z" fill="white" />
               </svg>
             </div>
-            <h2 className="font-display text-xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+            <h2 className={`font-display text-xl font-extrabold tracking-tight leading-tight ${view === 'login' ? 'text-white drop-shadow-md' : 'text-slate-900 dark:text-white'}`}>
               Sistem Autentikasi Pengguna
             </h2>
-            <p className="font-sans text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+            <p className={`font-sans text-xs mt-1.5 leading-relaxed ${view === 'login' ? 'text-white drop-shadow-md' : 'text-slate-500 dark:text-slate-400'}`}>
               Masuk dengan akun Google terverifikasi untuk mengakses database klimatologi.
             </p>
           </div>
@@ -299,13 +310,13 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 10 }}
-                className="space-y-4"
+                className="space-y-4 mt-auto"
               >
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-slate-900 dark:bg-emerald-600 text-white py-3 text-sm font-bold shadow-md hover:bg-emerald-600 dark:hover:bg-emerald-700 transition cursor-pointer active:scale-95 disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-teal-950/90 border border-cyan-300 text-white py-3.5 text-sm font-bold shadow-lg hover:bg-teal-900 transition cursor-pointer active:scale-95 disabled:opacity-50"
                 >
                   {loading ? (
                     <span>Menghubungkan ke Google...</span>
