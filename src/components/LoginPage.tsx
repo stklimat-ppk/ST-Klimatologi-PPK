@@ -230,9 +230,8 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
           <ArrowRight className="h-4 w-4" />
         </button>
 
-        <div className="relative z-10 md:portrait:[zoom:1.75] md:portrait:max-w-md text-xs text-slate-400 flex items-center justify-between md:landscape:justify-center gap-3">
+        <div className="relative z-10 md:portrait:[zoom:1.75] md:portrait:max-w-md text-xs text-slate-400 flex items-center justify-center text-center">
           <span>Stasiun Klimatologi Sembawa • Puslit Karet</span>
-          <span className="font-mono text-[10px] text-emerald-500">Firebase Cloud Sync</span>
         </div>
       </div>
 
