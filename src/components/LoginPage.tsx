@@ -142,17 +142,16 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
       {/* HALAMAN SAMBUTAN */}
       {showIntro && (
       <div className="flex w-full min-h-dvh-safe relative bg-slate-900 overflow-hidden flex-col justify-between gap-8 p-6 sm:p-12 md:portrait:px-[calc((100%-28rem)/2)] pb-safe-scroll leading-relaxed">
-        <div className="absolute inset-0 bg-gradient-to-tr from-emerald-950 via-slate-900 to-teal-950 opacity-90 z-0" />
-        <div className="absolute top-[-20%] right-[-10%] w-[80%] h-[80%] rounded-full bg-emerald-500/10 blur-3xl z-0" />
-        <div className="absolute bottom-[-10%] left-[-20%] w-[60%] h-[60%] rounded-full bg-teal-500/10 blur-3xl z-0" />
-        {/* Foto stasiun di sisi kanan: layar mendatar (komputer atau HP dimiringkan) */}
-        <div
-          role="img"
-          aria-label="Stasiun Klimatologi Sembawa"
-          className="hidden md:landscape:block absolute inset-y-0 right-0 w-1/2 lg:w-3/5 bg-cover z-0"
-          style={{ backgroundImage: "url('/stasiun.jpg')", backgroundPosition: '55% center' }}
-        />
-        <div className="hidden md:landscape:block absolute inset-y-0 right-0 w-1/2 lg:w-3/5 bg-gradient-to-r from-slate-900 via-slate-900/30 to-transparent z-0" />
+        {/* Foto stasiun penuh satu layar, dengan gradasi agar teks terbaca */}
+        <div className="absolute inset-x-0 top-0 h-dvh landscape:h-full z-0">
+          <div
+            role="img"
+            aria-label="Stasiun Klimatologi Sembawa"
+            className="absolute inset-0 bg-cover bg-[position:58%_center] landscape:bg-center"
+            style={{ backgroundImage: "url('/stasiun-full.jpg')" }}
+          />
+          <div className="absolute inset-0 portrait:bg-gradient-to-b portrait:from-slate-950/80 portrait:via-transparent portrait:to-slate-900 landscape:bg-gradient-to-r landscape:from-slate-950/90 landscape:via-slate-950/60 landscape:to-transparent" />
+        </div>
 
         <div className="relative z-10 flex items-center gap-3">
           <div className="relative shrink-0 select-none">
@@ -180,14 +179,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
           </div>
         </div>
 
-        {/* Foto stasiun untuk layar tegak (HP) */}
-        <img
-          src="/stasiun.jpg"
-          alt="Stasiun Klimatologi Sembawa"
-          className="md:landscape:hidden relative z-10 w-full max-w-md aspect-video shrink-0 rounded-2xl object-cover border border-slate-700"
-        />
-
-        <div className="relative z-10 my-auto max-w-md space-y-6">
+        <div className="relative z-10 my-auto max-w-md space-y-6 portrait:order-1 portrait:my-0 portrait:pt-4">
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
@@ -227,15 +219,15 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
         <button
           type="button"
           onClick={() => setShowIntro(false)}
-          className="relative z-10 flex w-full max-w-md items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md hover:bg-emerald-700 transition cursor-pointer active:scale-95"
+          className="relative z-10 portrait:mt-[calc(100dvh-11rem)] flex w-full max-w-md items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md hover:bg-emerald-700 transition cursor-pointer active:scale-95"
         >
           <span>Login</span>
           <ArrowRight className="h-4 w-4" />
         </button>
 
-        <div className="relative z-10 text-xs text-slate-400 flex items-center justify-between gap-3">
+        <div className="relative z-10 portrait:order-2 text-xs text-slate-400 flex items-center justify-between gap-3">
           <span>Stasiun Klimatologi Sembawa • Puslit Karet</span>
-          <span className="md:landscape:hidden font-mono text-[10px] text-emerald-500">Firebase Cloud Sync</span>
+          <span className="font-mono text-[10px] text-emerald-500">Firebase Cloud Sync</span>
         </div>
       </div>
 
