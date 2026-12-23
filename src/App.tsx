@@ -21,7 +21,6 @@ import {
   fetchKlimatologiRecordsOnce,
   deleteKlimatologiRecordFromFirestore,
   deleteAllKlimatologiRecordsFromFirestore,
-  seedSampleKlimatologiData,
   signOutFirebase,
 } from './lib/firestoreService';
 import { Leaf, RefreshCw, AlertCircle } from 'lucide-react';
@@ -44,6 +43,17 @@ export default function App() {
   const [archiveRecords, setArchiveRecords] = useState<KlimatologiRecord[]>([]);
   const [archiveStatus, setArchiveStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const allRecords = useMemo(() => mergeRecords(records, archiveRecords), [records, archiveRecords]);
+  // Beranda: baris Sheets/Drive yang kosong atau bertanggal ke depan tidak ditampilkan,
+  // agar "Kondisi Terbaru" tidak mengambil baris templat yang belum diisi.
+  const berandaRecords = useMemo(() => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const fields = ['lamaPenyinaran', 'suhuMax', 'suhuMin', 'suhuRerata', 'kelembaban', 'kecepatanAngin', 'curahHujan', 'evaporasi'] as const;
+    const filled = archiveRecords.filter(
+      (r) => r.tanggal <= today && fields.some((f) => r[f] !== null && r[f] !== undefined && r[f] !== '' && r[f] !== '-')
+    );
+    return mergeRecords(records, filled);
+  }, [records, archiveRecords]);
   const [activeTab, setActiveTab] = useState<ActiveTab>('beranda');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
@@ -242,30 +252,16 @@ export default function App() {
     }
   };
 
-  const handleSeedSampleData = async () => {
-    try {
-      setLoading(true);
-      await seedSampleKlimatologiData();
-      const data = await fetchKlimatologiRecordsOnce();
-      setRecords(data);
-    } catch (err) {
-      setError(extractReadableError(err, 'Gagal mengisi data contoh.'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const renderTabContent = () => {
     switch (activeTab) {
       case 'beranda':
         return (
           <Beranda
-            records={records}
+            records={berandaRecords}
             isAdmin={isAdmin}
             onEdit={handleStartEdit}
             onDelete={handleDeleteRecord}
             onDeleteAll={handleDeleteAllRecords}
-            onSeedSampleData={handleSeedSampleData}
           />
         );
       case 'grafik':
@@ -346,7 +342,7 @@ export default function App() {
 
         <main className="flex-1 h-full overflow-y-auto bg-slate-50 dark:bg-slate-950 px-4 pt-4 md:px-6 md:pt-6 lg:px-8 lg:pt-8 pb-0 flex flex-col">
           <div className="flex-1 pb-6 md:pb-8">
-            {isAdmin && archiveStatus && (activeTab === 'grafik' || activeTab === 'unduh' || activeTab === 'pengaturan') && (
+            {isAdmin && archiveStatus && (activeTab === 'grafik' || activeTab === 'unduh' || activeTab === 'pengaturan' || (activeTab === 'beranda' && !archiveStatus.ok)) && (
               <div
                 className={`mb-3 rounded-xl border px-3 py-2 text-[11px] leading-relaxed ${
                   archiveStatus.ok
