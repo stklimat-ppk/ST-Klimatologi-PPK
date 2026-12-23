@@ -231,7 +231,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
         </button>
 
         <div className="relative z-10 md:portrait:[zoom:1.75] md:portrait:max-w-md text-xs text-slate-400 flex items-center justify-center text-center">
-          <span>Stasiun Klimatologi Sembawa • Puslit Karet</span>
+          <span>Stasiun Klimatologi • Pusat Penelitian Karet • Sembawa</span>
         </div>
       </div>
 
