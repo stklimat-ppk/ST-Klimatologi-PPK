@@ -34,6 +34,7 @@ type AuthView = 'login' | 'signup' | 'pending' | 'rejected';
 
 export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle }: LoginPageProps) {
   const [view, setView] = useState<AuthView>('login');
+  const [showIntro, setShowIntro] = useState(true);
   const [email, setEmail] = useState('');
   const [nama, setNama] = useState('');
   const [instansi, setInstansi] = useState('');
@@ -52,6 +53,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
       .then((session) => {
         setEmail(session.email);
         if (session.nama) setNama(session.nama);
+        if (['unregistered', 'pending', 'rejected'].includes(session.status)) setShowIntro(false);
         if (session.status === 'unregistered') {
           setView('signup');
         } else if (session.status === 'pending') {
@@ -137,8 +139,9 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
 
   return (
     <div className="min-h-dvh-safe w-full flex bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased">
-      {/* LEFT SIDEBAR PANEL */}
-      <div className="hidden lg:flex lg:w-1/2 relative bg-slate-900 border-r border-slate-800 overflow-hidden flex-col justify-between p-12 leading-relaxed">
+      {/* HALAMAN SAMBUTAN */}
+      {showIntro && (
+      <div className="flex w-full min-h-dvh-safe relative bg-slate-900 overflow-hidden flex-col justify-between gap-8 p-6 sm:p-12 pb-safe-scroll leading-relaxed">
         <div className="absolute inset-0 bg-gradient-to-tr from-emerald-950 via-slate-900 to-teal-950 opacity-90 z-0" />
         <div className="absolute top-[-20%] right-[-10%] w-[80%] h-[80%] rounded-full bg-emerald-500/10 blur-3xl z-0" />
         <div className="absolute bottom-[-10%] left-[-20%] w-[60%] h-[60%] rounded-full bg-teal-500/10 blur-3xl z-0" />
@@ -206,36 +209,34 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
           </div>
         </div>
 
-        <div className="relative z-10 text-xs text-slate-400 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setShowIntro(false)}
+          className="relative z-10 flex w-full max-w-md items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md hover:bg-emerald-700 transition cursor-pointer active:scale-95"
+        >
+          <span>Login</span>
+          <ArrowRight className="h-4 w-4" />
+        </button>
+
+        <div className="relative z-10 text-xs text-slate-400 flex items-center justify-between gap-3">
           <span>Stasiun Klimatologi Sembawa • Puslit Karet</span>
           <span className="font-mono text-[10px] text-emerald-500">Firebase Cloud Sync</span>
         </div>
       </div>
 
-      {/* RIGHT PANEL */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-12 pb-safe-scroll relative overflow-y-auto">
+      )}
+
+      {/* HALAMAN AUTENTIKASI */}
+      {!showIntro && (
+      <div className="w-full flex flex-col justify-between p-6 sm:p-12 pb-safe-scroll relative overflow-y-auto">
         <div className="flex items-center justify-between w-full">
-          <div className="lg:hidden flex items-center gap-2">
-            <div className="relative shrink-0 select-none">
-              <svg viewBox="0 0 100 100" className="h-8 w-8 drop-shadow-xs" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="50" cy="50" r="46" stroke="#0018f9" strokeWidth="5.5" fill="white" />
-                <rect x="36" y="12" width="28" height="76" fill="#0018f9" />
-                <g stroke="white" strokeWidth="3" strokeLinecap="square" strokeLinejoin="miter">
-                  <line x1="40" y1="27" x2="56" y2="41.5" />
-                  <line x1="40" y1="33" x2="56" y2="47.5" />
-                  <line x1="40" y1="39" x2="56" y2="53.5" />
-                  <line x1="40" y1="45" x2="56" y2="59.5" />
-                  <line x1="40" y1="51" x2="56" y2="65.5" />
-                  <line x1="56" y1="65" x2="56" y2="72.5" />
-                </g>
-                <path d="M 51 72.5 A 5 5 0 0 0 61 72.5 Z" fill="white" />
-              </svg>
-            </div>
-            <span className="font-display text-base font-extrabold tracking-tight text-slate-800 dark:text-white">
-              SELAMAT DATANG
-            </span>
-          </div>
-          <div className="hidden lg:block" />
+          <button
+            type="button"
+            onClick={() => setShowIntro(true)}
+            className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer py-2"
+          >
+            ← Kembali
+          </button>
 
           <button
             type="button"
@@ -493,6 +494,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
           Stasiun Klimatologi • Pusat Penelitian Karet • Sembawa
         </div>
       </div>
+      )}
     </div>
   );
 }
