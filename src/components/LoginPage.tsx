@@ -145,6 +145,14 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
         <div className="absolute inset-0 bg-gradient-to-tr from-emerald-950 via-slate-900 to-teal-950 opacity-90 z-0" />
         <div className="absolute top-[-20%] right-[-10%] w-[80%] h-[80%] rounded-full bg-emerald-500/10 blur-3xl z-0" />
         <div className="absolute bottom-[-10%] left-[-20%] w-[60%] h-[60%] rounded-full bg-teal-500/10 blur-3xl z-0" />
+        {/* Foto stasiun, hanya di layar lebar */}
+        <div
+          role="img"
+          aria-label="Stasiun Klimatologi Sembawa"
+          className="hidden lg:block absolute inset-y-0 right-0 w-3/5 bg-cover z-0"
+          style={{ backgroundImage: "url('/stasiun.jpg')", backgroundPosition: '55% center' }}
+        />
+        <div className="hidden lg:block absolute inset-y-0 right-0 w-3/5 bg-gradient-to-r from-slate-900 via-slate-900/30 to-transparent z-0" />
 
         <div className="relative z-10 flex items-center gap-3">
           <div className="relative shrink-0 select-none">
@@ -220,7 +228,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
 
         <div className="relative z-10 text-xs text-slate-400 flex items-center justify-between gap-3">
           <span>Stasiun Klimatologi Sembawa • Puslit Karet</span>
-          <span className="font-mono text-[10px] text-emerald-500">Firebase Cloud Sync</span>
+          <span className="lg:hidden font-mono text-[10px] text-emerald-500">Firebase Cloud Sync</span>
         </div>
       </div>
 
