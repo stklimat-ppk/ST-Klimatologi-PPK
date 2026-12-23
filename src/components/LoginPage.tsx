@@ -141,13 +141,13 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
     <div className="min-h-dvh-safe w-full flex bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased">
       {/* HALAMAN SAMBUTAN */}
       {showIntro && (
-      <div className="flex w-full min-h-dvh-safe relative bg-slate-900 overflow-hidden flex-col justify-between gap-8 portrait:gap-4 portrait:bg-teal-950 p-6 sm:p-12 md:portrait:px-[calc((100%-28rem)/2)] pb-safe-scroll leading-relaxed">
+      <div className="flex w-full min-h-dvh-safe relative bg-slate-900 overflow-hidden flex-col justify-between gap-8 portrait:gap-4 portrait:bg-teal-950 p-6 sm:p-12 md:portrait:px-[calc((100%-49rem)/2)] md:portrait:gap-8! pb-safe-scroll leading-relaxed">
         {/* Foto stasiun di belakang seluruh isi */}
         <div className="absolute inset-0 z-0">
           <div
             role="img"
             aria-label="Stasiun Klimatologi Sembawa"
-            className="absolute inset-0 bg-no-repeat bg-[size:165%_auto] bg-[position:48%_0] portrait:[mask-image:linear-gradient(to_bottom,black_75vw,transparent_112vw)] landscape:bg-cover landscape:bg-center"
+            className="absolute inset-0 bg-no-repeat bg-[size:165%_auto] bg-[position:48%_0] portrait:[mask-image:linear-gradient(to_bottom,black_75vw,transparent_112vw)] landscape:bg-cover landscape:bg-center md:portrait:bg-[size:200%_auto]! md:portrait:bg-[position:60%_0]! md:portrait:[mask-image:linear-gradient(to_bottom,black_100vw,transparent_136vw)]!"
             style={{ backgroundImage: "url('/stasiun-full.jpg')" }}
           />
           {/* Rumput melanjutkan foto sampai bawah layar tegak */}
@@ -158,7 +158,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
           <div className="absolute inset-0 portrait:bg-gradient-to-r portrait:from-teal-950/85 portrait:via-teal-950/45 portrait:to-teal-900/20 landscape:bg-gradient-to-r landscape:from-slate-950/90 landscape:via-slate-950/60 landscape:to-transparent" />
         </div>
 
-        <div className="relative z-10 flex items-center gap-3">
+        <div className="relative z-10 flex items-center gap-3 md:portrait:[zoom:1.75]">
           <div className="relative shrink-0 select-none">
             <svg viewBox="0 0 100 100" className="h-12 w-12 drop-shadow-md" fill="none" xmlns="http://www.w3.org/2000/svg">
               <circle cx="50" cy="50" r="46" stroke="#0018f9" strokeWidth="5.5" fill="white" />
@@ -184,7 +184,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
           </div>
         </div>
 
-        <div className="relative z-10 my-auto max-w-md space-y-6 portrait:my-0 portrait:space-y-3">
+        <div className="relative z-10 my-auto max-w-md space-y-6 portrait:my-0 portrait:space-y-3 md:portrait:mt-auto! md:portrait:[zoom:1.75]">
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
@@ -224,13 +224,13 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
         <button
           type="button"
           onClick={() => setShowIntro(false)}
-          className="relative z-10 portrait:mt-auto portrait:rounded-2xl flex w-full max-w-md items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md hover:bg-emerald-700 transition cursor-pointer active:scale-95"
+          className="relative z-10 portrait:mt-auto portrait:rounded-2xl md:portrait:mt-0! md:portrait:[zoom:1.75] flex w-full max-w-md items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md hover:bg-emerald-700 transition cursor-pointer active:scale-95"
         >
           <span>Login</span>
           <ArrowRight className="h-4 w-4" />
         </button>
 
-        <div className="relative z-10 text-xs text-slate-400 flex items-center justify-between gap-3">
+        <div className="relative z-10 md:portrait:[zoom:1.75] md:portrait:max-w-md text-xs text-slate-400 flex items-center justify-between gap-3">
           <span>Stasiun Klimatologi Sembawa • Puslit Karet</span>
           <span className="font-mono text-[10px] text-emerald-500">Firebase Cloud Sync</span>
         </div>
