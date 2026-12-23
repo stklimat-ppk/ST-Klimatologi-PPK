@@ -312,7 +312,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
               Riwayat Hasil Pengamatan Lapangan
             </h3>
             <p className="text-xs text-slate-500">
-              Menampilkan data komprehensif berdasarkan penanggalan stasiun: Hanya menampilkan data 7 hari terakhir saja.
+              Data 7 hari terakhir. Baris berlabel Sheets berasal dari Google Sheets/Drive dan hanya bisa dikoreksi di sana.
             </p>
           </div>
 
@@ -343,7 +343,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
               </button>
             )}
 
-            {isAdmin && records.length > 0 && (
+            {isAdmin && records.some((r) => r.sumber !== 'drive') && (
               <button
                 type="button"
                 onClick={() => setDeleteAllConfirm(true)}
@@ -399,6 +399,9 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
                     <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800 flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       {rec.tanggal}
+                      {rec.sumber === 'drive' && (
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">Sheets</span>
+                      )}
                     </td>
                     <td className="px-3 py-3">{formatValueWithUnit(rec.lamaPenyinaran)}</td>
                     <td className="px-3 py-3 text-rose-600 font-medium">{formatValueWithUnit(rec.suhuMax, undefined, true)}</td>
@@ -435,7 +438,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
                         >
                           <Eye className="h-4 w-4" />
                         </button>
-                        {isAdmin && (
+                        {isAdmin && rec.sumber !== 'drive' && (
                           <>
                             <button
                               onClick={() => onEdit(rec)}
@@ -648,7 +651,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
             </div>
 
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-6">
-              ⚠️ <strong className="text-rose-600">Peringatan Keras:</strong> Apakah Anda yakin ingin menghapus <strong className="text-slate-800 dark:text-slate-200">SEMUA</strong> data klimatologi dari Beranda? Tindakan ini akan mengosongkan seluruh riwayat pengamatan secara permanen di database.
+              ⚠️ <strong className="text-rose-600">Peringatan Keras:</strong> Apakah Anda yakin ingin menghapus <strong className="text-slate-800 dark:text-slate-200">SEMUA</strong> data yang diinput lewat website? Data tersebut dihapus permanen dari database. Data di Google Sheets/Drive tidak ikut terhapus.
             </p>
 
             <div className="flex items-center gap-2.5">
