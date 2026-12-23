@@ -131,8 +131,8 @@
 }
 
 .mobile-fullscreen-btn--login {
-  top: calc(16px + env(safe-area-inset-top, 0px));
-  right: 68px;
+  top: calc(170px + env(safe-area-inset-top, 0px));
+  right: 14px;
 }
 
 @media (max-width: 767px) {
