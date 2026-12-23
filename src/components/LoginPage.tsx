@@ -155,10 +155,10 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
             className="landscape:hidden absolute inset-x-0 bottom-0 h-1/2 bg-[size:400%_auto] bg-bottom [mask-image:linear-gradient(to_bottom,transparent,black_60%)]"
             style={{ backgroundImage: "url('/stasiun-full.jpg')" }}
           />
-          <div className="absolute inset-0 portrait:bg-gradient-to-r portrait:from-teal-950/85 portrait:via-teal-950/45 portrait:to-teal-900/20 landscape:bg-gradient-to-r landscape:from-slate-950/90 landscape:via-slate-950/60 landscape:to-transparent" />
+          <div className="absolute inset-0 portrait:bg-gradient-to-r portrait:from-teal-950/85 portrait:via-teal-950/45 portrait:to-teal-900/20 landscape:bg-gradient-to-b landscape:from-slate-950/80 landscape:via-slate-950/10 landscape:to-slate-950/80" />
         </div>
 
-        <div className="relative z-10 flex items-center gap-3 md:portrait:[zoom:1.75]">
+        <div className="relative z-10 flex items-center gap-3 md:landscape:justify-center md:portrait:[zoom:1.75]">
           <div className="relative shrink-0 select-none">
             <svg viewBox="0 0 100 100" className="h-12 w-12 drop-shadow-md" fill="none" xmlns="http://www.w3.org/2000/svg">
               <circle cx="50" cy="50" r="46" stroke="#0018f9" strokeWidth="5.5" fill="white" />
@@ -184,7 +184,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
           </div>
         </div>
 
-        <div className="relative z-10 my-auto max-w-md space-y-6 portrait:my-0 portrait:space-y-3 md:portrait:mt-auto! md:portrait:[zoom:1.75]">
+        <div className="relative z-10 my-auto max-w-md space-y-6 md:landscape:my-0 md:landscape:mx-auto md:landscape:w-full md:landscape:max-w-2xl md:landscape:flex-1 md:landscape:flex md:landscape:flex-col md:landscape:justify-between md:landscape:text-center portrait:my-0 portrait:space-y-3 md:portrait:mt-auto! md:portrait:[zoom:1.75]">
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
@@ -202,7 +202,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-2 gap-4 pt-4">
+          <div className="grid grid-cols-2 gap-4 pt-4 md:landscape:w-full md:landscape:max-w-md md:landscape:mx-auto">
             <div className="rounded-xl border border-slate-800 bg-slate-950/40 backdrop-blur-xs p-4">
               <div className="flex items-center gap-2 text-emerald-400 mb-1">
                 <Thermometer className="h-4 w-4" />
@@ -224,13 +224,13 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
         <button
           type="button"
           onClick={() => setShowIntro(false)}
-          className="relative z-10 portrait:mt-auto portrait:rounded-2xl md:portrait:mt-0! md:portrait:[zoom:1.75] flex w-full max-w-md items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md hover:bg-emerald-700 transition cursor-pointer active:scale-95"
+          className="relative z-10 portrait:mt-auto portrait:rounded-2xl md:landscape:mx-auto md:portrait:mt-0! md:portrait:[zoom:1.75] flex w-full max-w-md items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md hover:bg-emerald-700 transition cursor-pointer active:scale-95"
         >
           <span>Login</span>
           <ArrowRight className="h-4 w-4" />
         </button>
 
-        <div className="relative z-10 md:portrait:[zoom:1.75] md:portrait:max-w-md text-xs text-slate-400 flex items-center justify-between gap-3">
+        <div className="relative z-10 md:portrait:[zoom:1.75] md:portrait:max-w-md text-xs text-slate-400 flex items-center justify-between md:landscape:justify-center gap-3">
           <span>Stasiun Klimatologi Sembawa • Puslit Karet</span>
           <span className="font-mono text-[10px] text-emerald-500">Firebase Cloud Sync</span>
         </div>
