@@ -198,7 +198,7 @@ export default function LoginPage({ onLoginSuccess, isDarkMode, onDarkModeToggle
               Sistem Pemantauan Terpadu Pusat Penelitian Karet Sembawa
             </h2>
             <p className="text-sm text-slate-300">
-              Akses instan data pemantauan harian stasiun klimatologi karet Sembawa. Membantu peneliti, dosen, mahasiswa, dan peninjau umum mengambil keputusan agroklimatologis yang akurat.
+              Akses instan data pemantauan harian Stasiun Klimatologi Pusat Penelitian Karet. Membantu peneliti, staf kebun, mahasiswa, dan peninjau umum mengambil keputusan agroklimatologis yang akurat.
             </p>
           </motion.div>
 
