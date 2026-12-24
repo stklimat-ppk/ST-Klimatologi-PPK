@@ -362,7 +362,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
           <table className="w-full border-collapse text-left text-xs text-slate-600">
             <thead className="sticky top-0 z-20 shadow-sm bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-150">
               <tr>
-                <th onClick={() => handleSort('tanggal')} className="sticky left-0 z-10 bg-slate-50 cursor-pointer px-4 py-3 text-emerald-800 select-none hover:bg-slate-100">
+                <th onClick={() => handleSort('tanggal')} className="cursor-pointer px-4 py-3 text-emerald-800 select-none hover:bg-slate-100">
                   <span className="flex items-center gap-1">Tanggal {sortField === 'tanggal' && (sortOrder === 'desc' ? '▼' : '▲')}</span>
                 </th>
                 <th onClick={() => handleSort('lamaPenyinaran')} className="cursor-pointer px-3 py-3 select-none hover:bg-slate-100">
@@ -396,7 +396,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
               {filteredRecords.length > 0 ? (
                 filteredRecords.map((rec) => (
                   <tr key={rec.id} className="hover:bg-slate-50/50 transition">
-                    <td className="sticky left-0 z-10 bg-white whitespace-nowrap px-4 py-3 font-semibold text-slate-800 flex items-center gap-1.5">
+                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800 flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       {rec.tanggal}
                       {isAdmin && rec.sumber === 'drive' && (
@@ -417,7 +417,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
                         const chVal = Number(rec.curahHujan);
                         if (!isNaN(chVal) && chVal > 0) {
                           return (
-                            <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">
+                            <span className="whitespace-nowrap rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">
                               {rec.curahHujan} mm
                             </span>
                           );
