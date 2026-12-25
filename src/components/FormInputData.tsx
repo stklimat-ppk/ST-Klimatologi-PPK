@@ -420,7 +420,7 @@ export default function FormInputData({ onClose, onSubmitSuccess, editingRecord,
       suhuRerata: parseVal(suhuRerata),
       kelembaban: parseVal(kelembaban),
       kecepatanAngin: parseVal(kecepatanAngin),
-      curahHujan: parseVal(curahHujan),
+      curahHujan: parseVal(curahHujan) === '-' ? 0 : parseVal(curahHujan), // kosong / '-' = tidak ada hujan (0 mm)
       evaporasi: parseVal(evaporasi),
       hookAwal: useHookCalculator ? parseVal(hookAwal) : undefined,
       hookAkhir: useHookCalculator ? parseVal(hookAkhir) : undefined,
