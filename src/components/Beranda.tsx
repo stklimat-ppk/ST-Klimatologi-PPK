@@ -120,9 +120,15 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
     return `${minStr} / ${maxStr}`;
   };
 
+  // Curah hujan kosong, '-' atau tidak valid dianggap tidak ada hujan (0 mm).
+  const curahHujanEfektif = (r: KlimatologiRecord | undefined): number => {
+    const n = typeof r?.curahHujan === 'number' ? r.curahHujan : parseFloat(String(r?.curahHujan ?? ''));
+    return isNaN(n) ? 0 : n;
+  };
+
   const getTappingAdvice = (r: KlimatologiRecord | undefined) => {
-    const ch = typeof r?.curahHujan === 'number' ? r.curahHujan : (r?.curahHujan && r.curahHujan !== '-' ? parseFloat(String(r.curahHujan)) : NaN);
-    if (!r || isBlank(r.curahHujan) || isNaN(ch)) {
+    const ch = curahHujanEfektif(r);
+    if (!r) {
       return {
         badge: 'Pengamatan Lapangan Belum Ada (-)',
         color: 'bg-slate-50 border-slate-200 text-slate-650',
@@ -264,27 +270,16 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
             </div>
             <p className="mt-2 text-xl font-bold text-slate-800">
               {(() => {
-                if (isBlank(latestRecord?.curahHujan)) {
+                if (!latestRecord) {
                   return <span className="text-slate-400 font-normal">-</span>;
                 }
-                const chNum = Number(latestRecord?.curahHujan);
-                if (!isNaN(chNum) && chNum > 0) {
-                  return (
-                    <>
-                      {latestRecord?.curahHujan}
-                      <span className="text-xs font-semibold text-indigo-600"> mm</span>
-                    </>
-                  );
-                }
-                if (latestRecord?.curahHujan === 0 || latestRecord?.curahHujan === '0') {
-                  return (
-                    <>
-                      0
-                      <span className="text-xs font-semibold text-slate-500"> mm</span>
-                    </>
-                  );
-                }
-                return <span className="text-slate-400 font-normal">{latestRecord?.curahHujan}</span>;
+                const chNum = curahHujanEfektif(latestRecord);
+                return (
+                  <>
+                    {chNum}
+                    <span className={`text-xs font-semibold ${chNum > 0 ? 'text-indigo-600' : 'text-slate-500'}`}> mm</span>
+                  </>
+                );
               })()}
             </p>
             <p className="text-[10px] text-slate-500 mt-0.5">Volume presipitasi</p>
@@ -312,7 +307,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
               Riwayat Hasil Pengamatan Lapangan
             </h3>
             <p className="text-xs text-slate-500">
-              Data 7 hari terakhir.{isAdmin && ' Baris berlabel Sheets berasal dari Google Sheets/Drive dan hanya bisa dikoreksi di sana.'}
+              Menampilkan data komprehensif berdasarkan penanggalan stasiun: Hanya menampilkan data 7 hari terakhir saja.
             </p>
           </div>
 
@@ -343,7 +338,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
               </button>
             )}
 
-            {isAdmin && records.some((r) => r.sumber !== 'drive') && (
+            {isAdmin && records.length > 0 && (
               <button
                 type="button"
                 onClick={() => setDeleteAllConfirm(true)}
@@ -358,9 +353,9 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
         </div>
 
         {/* Table representation */}
-        <div className="max-h-[320px] overflow-auto rounded-lg border border-slate-100">
+        <div className="overflow-x-auto rounded-lg border border-slate-100">
           <table className="w-full border-collapse text-left text-xs text-slate-600">
-            <thead className="sticky top-0 z-20 shadow-sm bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-150">
+            <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-150">
               <tr>
                 <th onClick={() => handleSort('tanggal')} className="cursor-pointer px-4 py-3 text-emerald-800 select-none hover:bg-slate-100">
                   <span className="flex items-center gap-1">Tanggal {sortField === 'tanggal' && (sortOrder === 'desc' ? '▼' : '▲')}</span>
@@ -399,9 +394,6 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
                     <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800 flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                       {rec.tanggal}
-                      {isAdmin && rec.sumber === 'drive' && (
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">Sheets</span>
-                      )}
                     </td>
                     <td className="px-3 py-3">{formatValueWithUnit(rec.lamaPenyinaran)}</td>
                     <td className="px-3 py-3 text-rose-600 font-medium">{formatValueWithUnit(rec.suhuMax, undefined, true)}</td>
@@ -417,7 +409,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
                         const chVal = Number(rec.curahHujan);
                         if (!isNaN(chVal) && chVal > 0) {
                           return (
-                            <span className="whitespace-nowrap rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">
+                            <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">
                               {rec.curahHujan} mm
                             </span>
                           );
@@ -438,7 +430,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
                         >
                           <Eye className="h-4 w-4" />
                         </button>
-                        {isAdmin && rec.sumber !== 'drive' && (
+                        {isAdmin && (
                           <>
                             <button
                               onClick={() => onEdit(rec)}
@@ -651,7 +643,7 @@ export default function Beranda({ records, isAdmin, onEdit, onDelete, onDeleteAl
             </div>
 
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-6">
-              ⚠️ <strong className="text-rose-600">Peringatan Keras:</strong> Apakah Anda yakin ingin menghapus <strong className="text-slate-800 dark:text-slate-200">SEMUA</strong> data yang diinput lewat website? Data tersebut dihapus permanen dari database. Data di Google Sheets/Drive tidak ikut terhapus.
+              ⚠️ <strong className="text-rose-600">Peringatan Keras:</strong> Apakah Anda yakin ingin menghapus <strong className="text-slate-800 dark:text-slate-200">SEMUA</strong> data klimatologi dari Beranda? Tindakan ini akan mengosongkan seluruh riwayat pengamatan secara permanen di database.
             </p>
 
             <div className="flex items-center gap-2.5">
